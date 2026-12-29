@@ -71,6 +71,8 @@ details p { color:var(--muted) }
 #browser-help details { margin-top:16px }
 #downgrade-options { margin-top:20px }
 #downgrade-options label { display:block; margin-bottom:8px }
+.firmware-choice { display:flex; flex-wrap:wrap; align-items:center; gap:16px }
+.firmware-choice select { min-height:46px }
 .table-scroll { overflow:auto; border:1px solid var(--line); border-radius:8px }
 table { width:100%; border-collapse:collapse; font-size:12px; text-align:left }
 th { font-size:10px; background:#eaeee1; padding:10px; font-weight:700 }
