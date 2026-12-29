@@ -55,7 +55,14 @@ download plus local file selection remains the working fallback. The page now
 tries a credential-free, bounded direct fetch first, then reveals that fallback
 if CORS or networking prevents access. [Fetch CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests)
 explains why `no-cors` yields an opaque response rather than readable bytes.
-A relay or mirror was not selected because redistribution permission is unconfirmed.
+A public mirror remains disabled while redistribution permission is unconfirmed.
+An optional scheduled cache now reuses the existing Actions backend and Pages
+artifact. Compared with a live proxy, it adds no server credentials or arbitrary
+URL endpoint; compared with direct vendor requests, it avoids cross-origin reads.
+The tradeoff is publication latency until the next successful six-hourly job and
+responsibility for permitted firmware distribution. Content-addressed paths keep
+old and new packages distinct; browser validation still checks the entire file.
+See [cache operation](maintenance.md#cached-firmware-delivery).
 
 Version comparisons use numeric components, not decimals or strings: 1.11 follows
 1.9. The MATCH `a` suffix is an application marker observed on real replies. The

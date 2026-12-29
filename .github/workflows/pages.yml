@@ -62,6 +62,9 @@ jobs:
           fi
       - name: Build static site
         run: sh scripts/build.sh
+      - name: Populate permitted firmware cache
+        if: vars.FIRMWARE_CACHE_AUTHORIZED == 'true'
+        run: python3 scripts/cache_firmware.py dist
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

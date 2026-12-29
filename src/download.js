@@ -1,15 +1,17 @@
 import { MATCH, fail } from './domain.js';
 import { validateImage } from './firmware.js';
 
-// Fetch only the revision-specific vendor URL, never an arbitrary proxy.
-export async function downloadFirmware(release, revision, { signal, fetcher = fetch } = {}) {
+// Cache paths are derived from verified hashes; provenance stays the official URL.
+export async function downloadFirmware(release, revision, { signal, cached = false, fetcher = fetch } = {}) {
   if (!MATCH.revisions[revision]?.flashEnabled || release.revision !== revision ||
       !/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?$/.test(release.version) ||
       !['latest', 'old'].some(folder => release.url === `https://rigexpert.com/files/firmware/match/rev_${revision}/${folder}/fw_Match_ver.${release.version}.bin`) ||
+      !/^[a-f0-9]{64}$/.test(release.sha256) ||
       !Number.isInteger(release.size) || release.size <= 512 || release.size > 2_000_000)
     fail('image', 'No verified download is available for this hardware revision.');
-  const response = await fetcher(release.url, {
-    signal, mode: 'cors', credentials: 'omit', redirect: 'error',
+  const url = cached ? `./firmware/${release.sha256}.bin` : release.url;
+  const response = await fetcher(url, {
+    signal, mode: cached ? 'same-origin' : 'cors', credentials: 'omit', redirect: 'error',
     cache: 'no-store', referrerPolicy: 'no-referrer',
   });
   if (!response.ok || !response.body) fail('download', 'The official firmware could not be downloaded.');

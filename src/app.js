@@ -55,6 +55,7 @@ function notify(event) {
   if (identity) {
     text('support-pill', `MATCH · revision ${identity.revision} · ${identity.version}`);
     show('disconnect');
+    show('releases', false);
   }
   if (stage === 'current') {
     show('review', false); renderDowngrades(identity);
@@ -74,6 +75,7 @@ function notify(event) {
     image = null;
   }
   if (stage === 'error') {
+    show('releases');
     show('progress-panel', false); displayError(event.error);
     text('status-title', event.writesStarted ? 'The update is not verified.' : 'The update did not complete.');
     text('status-detail', event.writesStarted ? 'Keep power stable. Do not retry partial blocks. See the recovery instructions below.' : event.rebooted ? 'The instrument may still be in bootloader mode. No firmware was written; use official FlashTool to return it to service if it does not restart normally.' : 'Your instrument has not been restarted or flashed. Review the message below.');
@@ -131,11 +133,11 @@ async function prepareFirmware() {
   const controller = new AbortController(); downloadController = controller;
   const timer = setTimeout(() => controller.abort(), 60_000);
   show('error', false); show('download-fallback', false);
-  text('file-status', 'Downloading the correct firmware from RigExpert…');
+  text('file-status', 'Preparing the correct official firmware…');
   try {
     const { state, release } = selectRelease(session.identity, manifest, targetVersion);
     if (state !== 'available') throw { code: 'image', message: 'No eligible firmware is available.' };
-    const valid = await downloadFirmware(release, session.identity.revision, { signal: controller.signal });
+    const valid = await downloadFirmware(release, session.identity.revision, { signal: controller.signal, cached: manifest.firmwareCache === true });
     if (generation !== fileGeneration) return;
     image = valid.bytes;
     text('file-status', `Verified official MATCH ${release.version} firmware. Ready when you are.`); updateReady();
@@ -260,7 +262,7 @@ async function connectDevice(devicePromise) {
     await session?.link?.close();
     session = new UpdateSession({ transport, manifest, notify, requestBootPermission: bootPermission });
     await session.connect(device);
-  } catch (error) { displayError(error); await session?.link?.close(); session = null; unlock(); }
+  } catch (error) { displayError(error); await session?.link?.close(); session = null; unlock(); show('releases'); }
   finally { connecting = false; $('connect').disabled = !!unavailable; }
 }
 $('connect').addEventListener('click', () => { if (!connecting && !session?.busy) connectDevice(transport.choose()); });
@@ -269,6 +271,7 @@ $('disconnect').addEventListener('click', async () => {
   if (session?.busy || connecting) return;
   await session?.link?.close(); session = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
   show('review', false); show('disconnect', false); show('success', false);
+  show('releases');
   text('status-title', 'See you on the air.'); text('status-detail', 'The device connection is closed. You can safely unplug your MATCH.');
   text('support-pill', 'MATCH only · USB');
 });
@@ -340,6 +343,7 @@ if (transport) {
     if (session?.link?.device === event.device && !session.busy) {
       session.link.close(); session.link = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
       show('review', false); show('disconnect', false);
+      show('releases');
       text('status-title', 'Your MATCH stepped out.'); text('status-detail', 'Reconnect and switch it on. We’ll check it again automatically if permission is still available.');
     }
   });

@@ -7,16 +7,16 @@ private system paths or browser profiles are published.
 
 | Suite | Passed | Failed | Scope |
 | --- | ---: | ---: | --- |
-| JavaScript core | 71 | 0 | Identity, versions, manifests, integrity, HID timeout, update state machine |
-| Chromium 145.0.7632.6 UI | 41 | 0 | Complete page with simulated HID |
-| Firefox 146.0.1 UI | 41 | 0 | Complete page with simulated HID |
-| WebKit 26.0 UI | 41 | 0 | Complete page with simulated HID |
-| Pre-existing Chromium 139.0.7258.5 UI | 41 | 0 | Same UI suite on the other runnable installed browser |
-| Python release discovery | 10 | 0 | Official-tree parsing, future releases, package validation |
-| **Total** | **245** | **0** | Mock and parser tests; not 245 hardware updates |
+| JavaScript core | 79 | 0 | Identity, versions, manifests, integrity, HID timeout, update state machine |
+| Chromium 145.0.7632.6 UI | 44 | 0 | Complete page with simulated HID |
+| Firefox 146.0.1 UI | 44 | 0 | Complete page with simulated HID |
+| WebKit 26.0 UI | 44 | 0 | Complete page with simulated HID |
+| Pre-existing Chromium 139.0.7258.5 UI | 44 | 0 | Same UI suite on the other runnable installed browser |
+| Python release discovery and cache | 17 | 0 | Official-tree parsing, package validation, bounded cache publication |
+| **Total** | **272** | **0** | Mock and parser tests; not 272 hardware updates |
 
-The main Playwright run reports **194 passed**; the additional installed Chromium
-run reports **41 passed**; Python reports **10 passed**. No retries were enabled.
+The main Playwright run reports **211 passed**; the additional installed Chromium
+run reports **44 passed**; Python reports **17 passed**. No retries were enabled.
 GitHub Actions repeats the main Playwright and Python suites before deployment.
 See [workflow runs](https://github.com/ur8us/rigexpert-matchday/actions).
 
@@ -93,6 +93,24 @@ The metadata checker downloaded and validated all 11 revision 1 archive packages
 in memory. Firmware was neither stored in the repository nor deployed. The direct
 fetch success path is tested with controlled CORS-enabled responses; RigExpert's
 current missing CORS permission remains a live download limitation.
+
+## Cached delivery and connected-device UI
+
+All four runnable browser engines also passed a local built-artifact check with
+real official firmware served over same-origin HTTP under a project subpath.
+The cache builder validated and saved all 12 revision 1 packages locally. Each
+browser loaded the latest package directly into memory, completed 9,388 simulated
+WRITE/DATA blocks, and showed verified success without a browser download or file
+picker. USB was mocked throughout these checks; no additional physical flash or
+downgrade was performed, and these local files were not publicly deployed.
+
+The automated suite covers cached update and explicit downgrade success, corrupt
+and missing cache responses, same-origin hash paths, unchanged consent gates,
+and no USB writes before the deliberate update action. Builder tests reject
+unofficial URLs, invalid fingerprints, changed bytes, corrupt packages, wrong
+families and stale metadata; failures do not enable cached delivery. The manual
+version check hides after identification and returns after disconnection or a
+failed connection/update. Unsupported browsers retain the manual path.
 
 ## Other installed browsers and limits
 

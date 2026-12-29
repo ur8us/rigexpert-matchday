@@ -27,8 +27,9 @@ never default to revision 1.
    this stage. Previously authorized devices can be checked automatically.
 3. Review the installed and proposed versions and intervening release notes.
    Updates crossing **1.11 require repeating previous user calibrations**.
-4. The page tries to download the correct firmware automatically from RigExpert.
-   If that is blocked, it reveals the official download link and local file picker.
+4. The page prepares the correct official firmware in memory. When cached delivery
+   is enabled, nothing needs to be saved or selected. Otherwise it tries RigExpert
+   directly. A failed download reveals the official link and local file picker.
    Both paths check the package, hardware family, size, CRC-32 and SHA-256.
 5. Choose **Update my MATCH**. Reconnection is automatic when already permitted.
    If the browser asks again after the reboot,
@@ -44,7 +45,8 @@ automatically. Rollback has automated coverage but has not been physically
 validated; older releases may affect features, settings or calibration.
 
 Without a cable, expand **Check a version without USB** for the manual comparison
-and release table. The MATCH startup
+and release table. This section hides while an identified instrument is connected
+and returns after disconnect. The MATCH startup
 screen displays its firmware version. Ask RigExpert if its hardware revision is
 unknown; do not infer it from the installed version alone.
 
@@ -57,12 +59,17 @@ The page fetches this manifest afresh on each visit. Failed refreshes leave the
 last successful check time unchanged; metadata older than 48 hours cannot enable
 flashing. GitHub schedules can be delayed or disabled after repository inactivity.
 
-Only metadata and file fingerprints are published. Firmware binaries are never
-committed, deployed, proxied or redistributed. RigExpert's server did not supply
-CORS permission when tested, so automatic fetching currently falls back to
-downloading from the official link and selecting the file locally. If RigExpert
-enables CORS for this site, automatic fetching works without another code change.
-No proxy, mirror or browser security bypass is used.
+By default, only metadata and file fingerprints are published. A server-side
+cache can be populated by GitHub Actions and served alongside the page, once
+firmware-distribution permission is confirmed. It includes validated revision 1
+updates and archives, named by their complete-file SHA-256. Firmware stays out of
+Git; the deployed manifest retains the official source URLs. The browser reads
+the selected cached package directly into memory and validates it again before
+flashing. No separate application server is needed. See [cache setup](docs/maintenance.md#cached-firmware-delivery).
+
+Public cached delivery is disabled until authorized. RigExpert's server did not
+supply CORS permission when tested, so the default direct-download path currently
+falls back to the official link and local file selection.
 Published file timestamps are labeled as such, rather than invented release dates.
 
 New revisions are recorded for review but never enabled automatically. A file
