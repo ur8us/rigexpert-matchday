@@ -45,7 +45,8 @@ export async function installMock(page, scenario = {}) {
           if (command === 'VER') this.replyText(`${serial(options.prefix || '1800')},${updated ? (options.finalVersion || '1.15.0a') : (options.version || '1.11.0a')},LIC3\r\n`);
           if (command === 'FULLINFO') this.replyText(`NAME\t${options.wrongModel ? 'Other' : 'Match'}\r\nHW\tTest\r\n`);
         } else if (id === 1) {
-          hid.active = boot; hid.grants = options.bootPermission ? [] : [boot];
+          hid.active = boot; hid.grants = options.bootPermission || options.bootDelay ? [] : [boot];
+          if (options.bootDelay) setTimeout(() => { hid.grants = [boot]; }, options.bootDelay);
           const event = new Event('disconnect'); event.device = app; hid.dispatchEvent(event);
         } else if (id === 0) {
           const opcode = data[0]; const reply = new Uint8Array(64); const view = new DataView(reply.buffer);
@@ -67,7 +68,13 @@ export async function installMock(page, scenario = {}) {
     }
     class Hid extends EventTarget {
       async getDevices() { return this.grants; }
-      async requestDevice() {
+      async requestDevice(request) {
+        window.mockRequests.push(request);
+        if (this.active === boot && !this.bootAttempted) {
+          this.bootAttempted = true;
+          if (options.cancelBootPicker) return [];
+          if (options.denyBootPicker) throw new DOMException('Gesture expired', 'SecurityError');
+        }
         if (options.denied) throw new DOMException('Denied', 'NotAllowedError');
         if (options.noDevice) return [];
         this.grants = [this.active]; return this.grants;
@@ -76,7 +83,8 @@ export async function installMock(page, scenario = {}) {
     let updated = false;
     const app = new Device(0xa1de), boot = new Device(0xa1da), hid = new Hid();
     hid.active = app; hid.grants = options.granted ? [app] : [];
-    window.mockCalls = []; window.mockHid = hid; window.mockApp = app;
+    window.mockCalls = []; window.mockRequests = [];
+    Object.defineProperty(navigator, 'userActivation', { value: { isActive: !!options.bootActivation }, configurable: true }); window.mockHid = hid; window.mockApp = app;
     Object.defineProperty(navigator, 'hid', { value: options.unsupported ? undefined : hid, configurable: true });
   }, scenario);
 }

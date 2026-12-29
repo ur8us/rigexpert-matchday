@@ -84,3 +84,6 @@ origin would avoid the cross-origin restriction. A relay or mirror would need
 separate hosting and confirmed firmware-distribution permission; neither is
 configured here. `no-cors` cannot provide readable firmware bytes. See
 [MDN's fetch/CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests).
+
+For administrator-ready Cloudflare, Apache and Nginx instructions, see
+[CORS setup](cors-setup.md).

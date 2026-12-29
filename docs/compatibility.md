@@ -50,7 +50,9 @@ powered. The bootloader may need a second browser permission after RESET.
 
 The site can list only previously granted devices; it cannot enumerate every USB
 instrument silently. First-time permission and first-time bootloader permission
-must come from a user click. An empty chooser is not a device-version result.
+require browser permission and transient user activation. The updater reuses
+the original Update click when it remains active; otherwise Continue update
+provides a fresh click. Previously permitted connections are retried automatically. An empty chooser is not a device-version result.
 Physically connect only the intended instrument. The site uses a Web Lock to
 prevent concurrent operations in its own tabs; it cannot lock out native software.
 

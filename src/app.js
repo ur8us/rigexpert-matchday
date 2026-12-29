@@ -42,7 +42,7 @@ const messages = {
   unvalidated: ['We found your MATCH revision 3.', 'Version checking is available. Browser flashing for this revision awaits hardware validation. Use official FlashTool for updates.'],
   validating: ['Checking every byte.', 'Verifying the complete firmware package before restarting your instrument.'],
   restarting: ['A quick change of clothes.', 'Your MATCH is restarting into its update mode. A brief USB disconnect is expected.'],
-  permission: ['One more connection permission.', 'Your MATCH now appears as “RigExpert AA-Boot”. Use the button below to allow its bootloader. Connect only this instrument. No firmware has been written yet.'],
+  permission: ['Reconnecting to your MATCH.', 'Your instrument is restarting for the update. We’ll reconnect automatically when browser permission is available. Keep it connected and powered.'],
   'checking-bootloader': ['Checking the update connection.', 'Confirming the firmware family and installed version before the first write.'],
   writing: ['Good things are on their way.', 'Sending firmware and checking each block. Keep power connected and this tab open.'],
   'verifying-image': ['Making sure it arrived safely.', 'Checking the installed image and intended firmware version with the bootloader.'],
@@ -60,7 +60,6 @@ function notify(event) {
     show('review', false); renderDowngrades(identity);
   }
   if (stage === 'available') reviewRelease(identity, release, false);
-  if (stage === 'permission') show('boot-permission');
   if (stage === 'writing') {
     $('progress').value = Math.floor(event.progress * 100);
     text('progress-percent', `${Math.floor(event.progress * 100)}% transferred`);
@@ -201,8 +200,52 @@ async function acquireLock() {
 function unlock() { releaseLock?.(); releaseLock = null; }
 function bootPermission() {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { bootWaiter = null; show('boot-permission', false); reject({ code: 'permission', message: 'Bootloader permission was not completed. No firmware was written. See recovery guidance.' }); }, 120_000);
-    bootWaiter = { resolve: device => { clearTimeout(timer); bootWaiter = null; resolve(device); }, reject: error => { clearTimeout(timer); bootWaiter = null; reject(error); } };
+    let pollTimer, hintTimer, choosing = false;
+    const finish = (error, device) => {
+      if (bootWaiter !== waiter) return;
+      clearTimeout(timer); clearTimeout(pollTimer); clearTimeout(hintTimer);
+      bootWaiter = null; show('boot-permission', false); $('boot-permission').disabled = false;
+      error ? reject(error) : resolve(device);
+    };
+    const showContinue = () => {
+      if (bootWaiter !== waiter || choosing) return;
+      text('status-title', 'Your browser needs your permission.');
+      text('status-detail', 'Your MATCH uses a different USB connection while updating. Choose Continue update, then select “RigExpert AA-Boot” in the browser window. No firmware has been written yet.');
+      show('boot-permission');
+    };
+    const waiter = {
+      choose: async () => {
+        if (bootWaiter !== waiter || choosing) return;
+        choosing = true; show('boot-permission', false);
+        text('status-title', 'Choose your MATCH in the browser window.');
+        text('status-detail', 'Select “RigExpert AA-Boot” to let the update continue. This is your MATCH’s temporary update connection.');
+        try { finish(null, await transport.choose(MATCH.bootloaderId)); }
+        catch (error) {
+          if (!['no-device'].includes(error.code) && !['SecurityError', 'NotAllowedError'].includes(error.name)) finish(error);
+          // A cancelled chooser or expired user gesture can be retried without rebooting.
+        } finally { choosing = false; if (bootWaiter === waiter) showContinue(); }
+      },
+    };
+    const poll = async () => {
+      if (bootWaiter !== waiter) return;
+      try {
+        if (!choosing) {
+          const devices = await transport.granted();
+          if (bootWaiter !== waiter) return;
+          if (!choosing) {
+            if (devices.length > 1) throw { code: 'multiple', message: 'Connect only this MATCH. More than one RigExpert instrument is available.' };
+            if (devices[0]?.productId === MATCH.bootloaderId) { finish(null, devices[0]); return; }
+          }
+        }
+      } catch (error) { finish(error); return; }
+      if (bootWaiter === waiter) pollTimer = setTimeout(poll, 200);
+    };
+    const timer = setTimeout(() => finish({ code: 'permission', message: 'The update connection was not approved in time. No firmware was written. See recovery guidance.' }), 120_000);
+    bootWaiter = waiter;
+    hintTimer = setTimeout(showContinue, 5000);
+    pollTimer = setTimeout(poll, 200);
+    // Reuse the deliberate Update click only while the browser says it is still active.
+    if (navigator.userActivation?.isActive) void waiter.choose();
   });
 }
 async function connectDevice(devicePromise) {
@@ -221,13 +264,7 @@ async function connectDevice(devicePromise) {
   finally { connecting = false; $('connect').disabled = !!unavailable; }
 }
 $('connect').addEventListener('click', () => { if (!connecting && !session?.busy) connectDevice(transport.choose()); });
-$('boot-permission').addEventListener('click', async () => {
-  const waiter = bootWaiter; if (!waiter) return;
-  $('boot-permission').disabled = true;
-  try { const device = await transport.choose(MATCH.bootloaderId); waiter.resolve(device); }
-  catch (error) { waiter.reject(error); }
-  finally { show('boot-permission', false); $('boot-permission').disabled = false; }
-});
+$('boot-permission').addEventListener('click', () => { void bootWaiter?.choose(); });
 $('disconnect').addEventListener('click', async () => {
   if (session?.busy || connecting) return;
   await session?.link?.close(); session = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();

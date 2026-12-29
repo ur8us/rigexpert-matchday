@@ -92,7 +92,7 @@ for (const scenario of [{}, { interrupt: true }, { checkError: true }, { finalVe
   test(`complete browser workflow ${JSON.stringify(scenario)}`, async ({ page }) => {
     await boot(page, scenario); await connect(page); await expect(page.locator('#review')).toBeVisible();
       await expect(page.locator('#update')).toBeEnabled(); await page.locator('#update').click();
-    if (scenario.bootPermission) { await expect(page.locator('#boot-permission')).toBeVisible(); await page.locator('#boot-permission').click(); }
+    if (scenario.bootPermission) { await expect(page.locator('#boot-permission')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#boot-permission')).toHaveText('Continue update'); await page.locator('#boot-permission').click(); }
     if (scenario.interrupt || scenario.checkError || scenario.finalVersion || scenario.wrongBoot) {
       await expect(page.locator('#error')).toBeVisible(); await expect(page.locator('#success')).toBeHidden();
     } else await expect(page.locator('#success')).toBeVisible();
@@ -201,3 +201,29 @@ test('stale metadata prevents opening a downgrade path', async ({ page }) => {
   await boot(page, { stale: true, version: '1.15.2a' }); await connect(page);
   await expect(page.locator('#downgrade-options')).toBeHidden();
 });
+
+test('original update click can open the browser permission prompt without another button', async ({ page }) => {
+  await boot(page, { bootPermission: true, bootActivation: true }); await connect(page);
+  await expect(page.locator('#update')).toBeEnabled(); await page.locator('#update').click();
+  await expect(page.locator('#success')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#boot-permission')).toBeHidden();
+  expect(await page.evaluate(() => window.mockRequests.length)).toBe(2);
+});
+test('slow authorized update connection reconnects automatically without another chooser', async ({ page }) => {
+  await boot(page, { bootDelay: 3500 }); await connect(page);
+  await expect(page.locator('#update')).toBeEnabled(); await page.locator('#update').click();
+  await expect(page.locator('#success')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#boot-permission')).toBeHidden();
+  expect(await page.evaluate(() => window.mockRequests.length)).toBe(1);
+});
+for (const options of [{ cancelBootPicker: true }, { denyBootPicker: true }]) {
+  test(`browser permission fallback can be retried without another reboot ${JSON.stringify(options)}`, async ({ page }) => {
+    await boot(page, { bootPermission: true, bootActivation: true, ...options }); await connect(page);
+    await expect(page.locator('#update')).toBeEnabled(); await page.locator('#update').click();
+    await expect(page.locator('#boot-permission')).toHaveText('Continue update');
+    await expect(page.locator('#boot-permission')).toBeVisible({ timeout: 10000 });
+    expect(await page.evaluate(() => window.mockCalls.some(p => p.id === 0))).toBe(false);
+    await page.locator('#boot-permission').click(); await expect(page.locator('#success')).toBeVisible();
+    expect(await page.evaluate(() => window.mockCalls.filter(p => p.id === 1).length)).toBe(1);
+  });
+}

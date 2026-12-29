@@ -27,8 +27,11 @@ Chrome's [WebHID guide](https://developer.chrome.com/docs/capabilities/hid) esta
 secure-context, user-gesture and permission requirements. A previously authorized
 device can reconnect through `getDevices()` and connect/disconnect events.
 The application and bootloader have different product IDs, so a first update can
-need a second permission gesture. We explain that explicitly rather than calling
-`requestDevice()` outside a click. [MDN's HIDDevice reference](https://developer.mozilla.org/en-US/docs/Web/API/HIDDevice)
+need a second permission. The updater first reuses authorized access. If the
+original Update click still supplies transient activation, it opens the browser
+chooser directly; otherwise it continues checking for authorized reconnection
+and shows a plain-language Continue update action only when needed. It never
+synthesizes a gesture or bypasses permission. See [user activation](https://developer.mozilla.org/en-US/docs/Web/API/UserActivation/isActive). [MDN's HIDDevice reference](https://developer.mozilla.org/en-US/docs/Web/API/HIDDevice)
 also makes clear that WebHID does not expose a USB serial-number property.
 
 The application therefore reads identity through the device protocol. At the boot

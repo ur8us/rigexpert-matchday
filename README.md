@@ -30,7 +30,8 @@ never default to revision 1.
 4. The page tries to download the correct firmware automatically from RigExpert.
    If that is blocked, it reveals the official download link and local file picker.
    Both paths check the package, hardware family, size, CRC-32 and SHA-256.
-5. Choose **Update my MATCH**. If the browser asks again after the reboot,
+5. Choose **Update my MATCH**. Reconnection is automatic when already permitted.
+   If the browser asks again after the reboot,
    allow the **AA-Boot** device belonging to this instrument. Keep power stable,
    the computer awake and the tab open.
 6. Success is shown only after the bootloader checks the image and the running
