@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { assess, capability, celebration, compareVersions, downgradeReleases, identify, MATCH, needsCalibration, selectRelease, validateManifest, versionParts } from '../src/domain.js';
+import { assess, capability, celebration, compareVersions, downgradeReleases, formatVersion, identify, MATCH, needsCalibration, selectRelease, validateManifest, versionParts } from '../src/domain.js';
 import { bootPacket, crc32, parseBootIdentity, transferFirmware, validateImage } from '../src/firmware.js';
 import { downloadFirmware, RELAY } from '../src/download.js';
 import { HidLink } from '../src/hid.js';
@@ -220,4 +220,16 @@ test('archive metadata cannot substitute an unofficial or cross-revision URL', a
 test('revision 3 remains gated even with an explicit downgrade request', async () => {
   const f = await setupSession('', '1.12');
   expect(() => selectRelease({ ...f.identity, revision: '3', version: '2.0' }, f.manifest, '1.12')).toThrow();
+});
+
+for (const [value, build, expected] of [['1.12.0a', null, '1.12 (build 0)'], ['1.15.2a', null, '1.15 (build 2)'], ['1.15a', null, '1.15'], ['1.15', 2, '1.15 (build 2)']]) {
+  test(`version display separates release and build for ${value}`, () => {
+    expect(formatVersion(value, build)).toBe(expected);
+  });
+}
+test('an older installed release can downgrade while a newer update is available', async () => {
+  const f = await setupSession('', '1.12'); f.identity.version = '1.14.0a';
+  expect(assess(f.identity, f.manifest).state).toBe('available');
+  expect(downgradeReleases(f.identity, f.manifest).map(r => r.version)).toEqual(['1.12']);
+  expect(selectRelease(f.identity, f.manifest, '1.12').downgrade).toBe(true);
 });

@@ -1,4 +1,4 @@
-import { assess, capability, celebration, compareVersions, downgradeReleases, freshness, MATCH, needsCalibration, sameRelease, selectRelease, validateManifest } from './domain.js';
+import { assess, capability, celebration, compareVersions, downgradeReleases, formatVersion, freshness, MATCH, needsCalibration, sameRelease, selectRelease, validateManifest } from './domain.js';
 import { downloadFirmware } from './download.js';
 import { BrowserTransport } from './hid.js';
 import { UpdateSession } from './updater.js';
@@ -19,6 +19,20 @@ if (unavailable) {
   text('status-detail', 'You can still check firmware versions here without USB. To update your MATCH, please use a supported desktop browser.');
 }
 
+function connectedControls(connected) {
+  show('connect', !connected); show('disconnect', connected);
+  show('connection-tip', !connected && !unavailable);
+  text('capability', unavailable || (connected ? 'MATCH connected over USB.' : 'Desktop WebHID is available. You’re ready to connect.'));
+  show('device-reported-version', connected);
+}
+function refreshChoices() {
+  if (!session?.identity || !session.link || session.busy) return;
+  const result = manifest ? assess(session.identity, manifest) : { state: 'metadata' };
+  targetVersion = null;
+  show('review', false);
+  if (result.state === 'available') reviewRelease(session.identity, result.release, false);
+  renderDowngrades(session.identity);
+}
 function displayError(error) {
   show('error');
   const message = error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
@@ -53,15 +67,15 @@ function notify(event) {
   const { stage, identity, release } = event;
   if (messages[stage]) { text('status-title', messages[stage][0]); text('status-detail', messages[stage][1]); }
   if (identity) {
-    text('support-pill', `MATCH · revision ${identity.revision} · ${identity.version}`);
-    show('disconnect');
-    show('connect', false);
+    text('support-pill', `MATCH · revision ${identity.revision} · ${formatVersion(identity.version)}`);
+    connectedControls(true);
+    text('device-reported-version', `Your MATCH reports: ${identity.version}`);
     show('releases', false);
   }
   if (stage === 'current') {
     show('review', false); renderDowngrades(identity);
   }
-  if (stage === 'available') reviewRelease(identity, release, false);
+  if (stage === 'available') { reviewRelease(identity, release, false); renderDowngrades(identity); }
   if (stage === 'writing') {
     $('progress').value = Math.floor(event.progress * 100);
     text('progress-percent', `${Math.floor(event.progress * 100)}% transferred`);
@@ -76,7 +90,7 @@ function notify(event) {
     image?.fill(0); image = null;
   }
   if (stage === 'error') {
-    show('connect'); show('disconnect', false);
+    connectedControls(false);
     show('releases');
     show('progress-panel', false); displayError(event.error);
     text('status-title', event.writesStarted ? 'The update is not verified.' : 'The update did not complete.');
@@ -88,15 +102,15 @@ function renderDowngrades(identity) {
   const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Choose a version…';
   $('older-version').replaceChildren(placeholder);
   for (const release of releases) {
-    const option = document.createElement('option'); option.value = release.version; option.textContent = release.version;
+    const option = document.createElement('option'); option.value = release.version; option.textContent = formatVersion(release.version, release.build);
     $('older-version').append(option);
   }
-  $('downgrade-options').open = false; show('downgrade-options', releases.length > 0);
+  $('downgrade-options').open = true; show('downgrade-options', releases.length > 0);
 }
 function reviewRelease(identity, release, downgrade) {
   resetFirmware(); if (!downgrade) targetVersion = null;
-  setStep(1); show('review'); show('downgrade-options', false);
-  text('current-version', identity.version); text('next-version', release.version);
+  setStep(1); show('review');
+  text('current-version', formatVersion(identity.version)); text('next-version', formatVersion(release.version, release.build));
   text('device-revision', `Hardware revision ${identity.revision}`);
   const changes = release.history.filter(h => {
     try { return downgrade
@@ -263,7 +277,7 @@ async function connectDevice(devicePromise) {
     await session?.link?.close();
     session = new UpdateSession({ transport, manifest, notify, requestBootPermission: bootPermission });
     await session.connect(device);
-  } catch (error) { displayError(error); await session?.link?.close(); session = null; unlock(); show('releases'); show('connect'); show('disconnect', false); }
+  } catch (error) { displayError(error); await session?.link?.close(); session = null; unlock(); show('releases'); connectedControls(false); }
   finally { connecting = false; $('connect').disabled = !!unavailable; }
 }
 $('connect').addEventListener('click', () => { if (!connecting && !preparing && !session?.busy) connectDevice(transport.choose()); });
@@ -272,7 +286,7 @@ $('disconnect').addEventListener('click', async () => {
   if (session?.busy || preparing || connecting) return;
   await session?.link?.close(); session = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
   show('review', false); show('disconnect', false); show('success', false);
-  show('connect');
+  connectedControls(false);
   show('releases');
   text('status-title', 'See you on the air.'); text('status-detail', 'The device connection is closed. You can safely unplug your MATCH.');
   text('support-pill', 'MATCH only · USB');
@@ -290,14 +304,17 @@ $('review-downgrade').addEventListener('click', () => {
 });
 $('cancel-downgrade').addEventListener('click', () => {
   resetFirmware(); targetVersion = null; show('review', false); show('error', false); setStep(0);
-  if (session?.identity) notify({ stage: 'current', identity: session.identity });
+  if (session?.identity && session.link) {
+    const result = manifest ? assess(session.identity, manifest) : { state: 'metadata' };
+    notify({ stage: result.state, identity: session.identity, release: result.release });
+  }
 });
 $('update').addEventListener('click', async () => {
   if (preparing || session?.busy || !session?.identity) return;
   updateReady(); if ($('update').disabled) return;
-  const updatingSession = session;
+  const updatingSession = session; let completed = false;
   preparing = true;
-  document.body.classList.add('updating'); show('review', false); show('progress-panel'); show('error', false); setStep(2);
+  document.body.classList.add('updating'); show('review', false); show('success', false); show('downgrade-options', false); show('progress-panel'); show('error', false); setStep(2);
   text('status-title', 'Preparing your official firmware.');
   text('status-detail', 'Loading and checking the correct release before restarting your MATCH.');
   text('progress-title', 'Loading firmware'); $('progress').removeAttribute('value'); text('progress-percent', '');
@@ -306,16 +323,18 @@ $('update').addEventListener('click', async () => {
     const bytes = await prepareFirmware();
     if (!bytes || session !== updatingSession || !session.link) {
       show('progress-panel', false); show('review', !!session?.link);
-      if (session?.link) { text('status-title', 'Let’s try that download again.'); text('status-detail', 'Your MATCH has not been restarted or changed. Check the message below, then try Update again.'); }
+      if (session?.link) { renderDowngrades(session.identity); text('status-title', 'Let’s try that download again.'); text('status-detail', 'Your MATCH has not been restarted or changed. Check the message below, then try Update again.'); }
       return;
     }
     preparing = false;
     await session.update(bytes, { deliberate: true, calibrationAccepted: $('calibration').checked, targetVersion, downgradeAccepted: $('downgrade-consent').checked });
+    completed = true;
   } catch { /* The session supplies the stage-specific recovery message. */ }
   finally {
     preparing = false; document.body.classList.remove('updating'); $('connect').disabled = !!unavailable; $('disconnect').disabled = false;
     show('boot-permission', false); image?.fill(0); image = null;
     if (!session?.link) unlock();
+    if (completed) refreshChoices();
     updateReady();
   }
 });
@@ -343,7 +362,7 @@ if (transport) {
     if (session?.link?.device === event.device && !session.busy) {
       session.link.close(); session.link = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
       show('review', false); show('disconnect', false);
-      show('connect');
+      connectedControls(false);
       show('releases');
       text('status-title', 'Your MATCH stepped out.'); text('status-detail', 'Reconnect and switch it on. We’ll check it again automatically if permission is still available.');
     }

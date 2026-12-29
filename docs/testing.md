@@ -7,17 +7,17 @@ private system paths or browser profiles are published.
 
 | Suite | Passed | Failed | Scope |
 | --- | ---: | ---: | --- |
-| JavaScript core | 72 | 0 | Identity, versions, manifests, integrity, HID timeout, update state machine |
-| Chromium 145.0.7632.6 UI | 40 | 0 | Complete page with simulated HID |
-| Firefox 146.0.1 UI | 40 | 0 | Complete page with simulated HID |
-| WebKit 26.0 UI | 40 | 0 | Complete page with simulated HID |
-| Pre-existing Chromium 139.0.7258.5 UI | 40 | 0 | Same UI suite on the other runnable installed browser |
+| JavaScript core | 77 | 0 | Identity, versions, manifests, integrity, HID timeout, update state machine |
+| Chromium 145.0.7632.6 UI | 41 | 0 | Complete page with simulated HID |
+| Firefox 146.0.1 UI | 41 | 0 | Complete page with simulated HID |
+| WebKit 26.0 UI | 41 | 0 | Complete page with simulated HID |
+| Pre-existing Chromium 139.0.7258.5 UI | 41 | 0 | Same UI suite on the other runnable installed browser |
 | Streaming relay | 19 | 0 | Allowlist, fresh metadata, CORS, size bounds, cancellation, timeout, concurrency |
 | Python release discovery | 10 | 0 | Official-tree parsing, future releases, package validation |
-| **Total** | **261** | **0** | Mock and parser tests; not 261 hardware updates |
+| **Total** | **270** | **0** | Mock and parser tests; not 270 hardware updates |
 
-The main Playwright run reports **211 passed**; the additional installed Chromium
-run reports **40 passed**; Python reports **10 passed**. No retries were enabled.
+The main Playwright run reports **219 passed**; the additional installed Chromium
+run reports **41 passed**; Python reports **10 passed**. No retries were enabled.
 GitHub Actions repeats the main Playwright and Python suites before deployment.
 See [workflow runs](https://github.com/ur8us/rigexpert-matchday/actions).
 
@@ -121,7 +121,10 @@ manual path. No additional physical update or downgrade was performed.
 
 Connection controls also follow the identified connection: Connect is hidden
 while connected and restored after manual disconnect, unplugging or a failed
-connection/update. Automatic reconnection hides it again.
+connection/update. Automatic reconnection hides it again. Version labels separate release/build
+from the raw device suffix. A sequential downgrade-then-upgrade UI test verifies
+that installation choices return after each success, and older installed
+releases can select further downgrades with explicit consent.
 
 ## Other installed browsers and limits
 

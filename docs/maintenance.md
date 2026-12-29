@@ -15,8 +15,9 @@ are recorded for maintainer attention; they are not automatically enabled. Files
 with changed bytes but unchanged version, downgraded `latest/`, missing branches,
 bad CRC, unexpected family or invalid headers fail the job. Archive entries get
 the same package checks and same-version fingerprint guard. Only lower versions
-are recorded as archives. The browser enables their selection only for a current,
-identified instrument in a hardware family already enabled for flashing.
+are recorded as archives. The browser enables their selection for an identified
+instrument with a current or older official release in a hardware family already
+enabled for flashing.
 
 When a refresh fails, the deployed site keeps its last successful metadata. After
 48 hours the client disables updating and describes the information as stale.

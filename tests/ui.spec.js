@@ -44,6 +44,8 @@ test('current device offers no automatic flash', async ({ page }) => {
   await boot(page, { version: '1.15.0a' }); await connect(page);
   await expect(page.locator('#status-title')).toContainText('already up to date'); await expect(page.locator('#review')).toBeHidden();
   await expect(page.locator('#connect')).toBeHidden();
+  await expect(page.locator('#capability')).toHaveText('MATCH connected over USB.');
+  await expect(page.locator('#connection-tip')).toBeHidden();
   await expect(page.locator('#disconnect')).toBeVisible();
   await expect(page.locator('#releases')).toBeHidden();
 });
@@ -192,7 +194,6 @@ test('current analyzer can explicitly downgrade through the relay without saving
   const requests = []; page.on('request', r => { if (r.url().startsWith(RELAY)) requests.push(r.url()); });
   const f = await boot(page, { version: '1.15.2a', finalVersion: '1.12.2a' }); await connect(page);
   await expect(page.locator('#status-title')).toContainText('already up to date');
-  await page.locator('#downgrade-options > summary').click();
   await page.locator('#older-version').selectOption('1.12');
   await page.locator('#review-downgrade').click();
   await expect(page.locator('#update')).toBeDisabled();
@@ -200,11 +201,10 @@ test('current analyzer can explicitly downgrade through the relay without saving
   await page.locator('#downgrade-consent').check();
   await page.locator('#update').click(); await expect(page.locator('#success')).toBeVisible();
   expect(requests).toEqual([`${RELAY}/firmware/${f.manifest.archives[0].sha256}`]);
-  await expect(page.locator('#support-pill')).toContainText('1.12.2a');
+  await expect(page.locator('#support-pill')).toContainText('1.12 (build 2)');
 });
 test('downgrade can be cancelled without resetting or writing the analyzer', async ({ page }) => {
   await boot(page, { version: '1.15.2a' }); await connect(page);
-  await page.locator('#downgrade-options > summary').click();
   await page.locator('#older-version').selectOption('1.12'); await page.locator('#review-downgrade').click();
   await page.locator('#cancel-downgrade').click();
   await expect(page.locator('#status-title')).toContainText('already up to date');
@@ -241,3 +241,26 @@ for (const options of [{ cancelBootPicker: true }, { denyBootPicker: true }]) {
     expect(await page.evaluate(() => window.mockCalls.filter(p => p.id === 1).length)).toBe(1);
   });
 }
+
+test('after a downgrade, upgrade and further downgrade remain available without reconnecting', async ({ page }) => {
+  const older = await fixture('1.9');
+  const f = await boot(page, { version: '1.15.2a', finalVersions: ['1.12.2a', '1.15.2a'] });
+  const archive = older.manifest.releases[0]; archive.source = archive.source.replace('/latest/', '/old/'); archive.url = archive.url.replace('/latest/', '/old/');
+  f.manifest.archives.push(archive);
+  await page.route('**/data/releases.json', route => route.fulfill({ json: f.manifest }));
+  await page.reload(); await connect(page);
+  await page.locator('#older-version').selectOption('1.12'); await page.locator('#review-downgrade').click();
+  await page.locator('#downgrade-consent').check(); await page.locator('#update').click();
+  await expect(page.locator('#success')).toBeVisible();
+  await expect(page.locator('#current-version')).toHaveText('1.12 (build 2)');
+  await expect(page.locator('#next-version')).toHaveText('1.15 (build 2)');
+  await expect(page.locator('#connect')).toBeHidden();
+  await expect(page.locator('#older-version')).toBeVisible();
+  await expect(page.locator('#older-version option[value="1.9"]')).toHaveCount(1);
+  await expect(page.locator('#update')).toHaveText('Update my MATCH ↗');
+  await expect(page.locator('#update')).toBeEnabled(); await page.locator('#update').click();
+  await expect(page.locator('#success')).toBeVisible();
+  await expect(page.locator('#review')).toBeHidden();
+  await expect(page.locator('#older-version')).toBeVisible();
+  await expect(page.locator('#connect')).toBeHidden();
+});

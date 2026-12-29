@@ -12,10 +12,15 @@ export const MATCH = Object.freeze({
 });
 
 export function versionParts(value) {
-  // MATCH's trailing "a" is an application build marker, not SemVer alpha.
-  const m = /^(\d{1,3})\.(\d{1,3})(?:\.(\d{1,3})a?)?$/.exec(String(value));
+  // The trailing "a" is observed in analyzer replies; compare numeric fields.
+  const m = /^(\d{1,3})\.(\d{1,3})(?:\.(\d{1,3}))?a?$/.exec(String(value));
   if (!m) fail('version', 'The installed version could not be understood. No update will start.');
   return [Number(m[1]), Number(m[2]), Number(m[3] || 0)];
+}
+export function formatVersion(value, build = null) {
+  const [major, minor, reportedBuild] = versionParts(value);
+  const explicitBuild = build ?? (/^\d+\.\d+\.\d+a?$/.test(String(value)) ? reportedBuild : null);
+  return `${major}.${minor}${explicitBuild === null ? '' : ` (build ${explicitBuild})`}`;
 }
 export function compareVersions(a, b) {
   const x = versionParts(a), y = versionParts(b);
@@ -71,7 +76,7 @@ export function validateManifest(data) {
   return data;
 }
 export function downgradeReleases(device, manifest) {
-  if (!MATCH.revisions[device.revision]?.flashEnabled || assess(device, manifest).state !== 'current') return [];
+  if (!MATCH.revisions[device.revision]?.flashEnabled || !['current', 'available'].includes(assess(device, manifest).state)) return [];
   return (manifest.archives || []).filter(r => r.revision === device.revision &&
     compareVersions(r.version, device.version) < 0 && !sameRelease(r.version, device.version))
     .sort((a, b) => compareVersions(b.version, a.version));

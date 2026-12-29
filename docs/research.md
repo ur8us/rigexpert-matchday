@@ -64,7 +64,7 @@ this path. Temporary technical buffering is not a claim that every relay design
 qualifies for a particular legal exemption. See [relay operation](maintenance.md#on-demand-firmware-relay).
 
 Version comparisons use numeric components, not decimals or strings: 1.11 follows
-1.9. The MATCH `a` suffix is an application marker observed on real replies. The
+1.9. The MATCH `a` suffix is observed on real application replies; its precise vendor meaning has not been established. The
 bootloader's build number is checked separately. No metadata or unknown identity
 is ever interpreted as “up to date.” Stale metadata disables writes.
 
@@ -148,7 +148,8 @@ The [current AntScope2 README](https://github.com/rigexpert/AntScope2/blob/maste
 states GPL-3.0-or-later. This repository does not copy, translate, link or bundle
 that implementation. The JavaScript protocol adapter and tests were independently
 written around observed behavior; the visual assets are original. Vendor firmware
-is not redistributed. The MIT grant covers original project code, not vendor
+is never stored in the repository or deployment; the on-demand relay streams it
+without persistent storage. The MIT grant covers original project code, not vendor
 names, release notes, or firmware. Further device support requires the same
 provenance and compatibility review.
 

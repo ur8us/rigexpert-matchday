@@ -39,11 +39,18 @@ never default to revision 1.
 6. Success is shown only after the bootloader checks the image and the running
    instrument independently confirms its identity, new version and license.
 
-When the analyzer is current, **Install an earlier version** lists verified
-archived releases for its revision. Select a version, review changes that may be
-lost, and accept the separate downgrade confirmation. Nothing downgrades
+**Install an earlier version** lists verified releases older than the installed
+firmware, including when a newer update is available. The selector is expanded
+so its choices are visible. After a successful installation, upgrade and downgrade
+choices are refreshed immediately without reconnecting. Select a version, review
+changes that may be lost, and accept the separate downgrade confirmation. Nothing downgrades
 automatically. Rollback has automated coverage but has not been physically
 validated; older releases may affect features, settings or calibration.
+
+Version labels show the release and build consistently, for example **1.12
+(build 0)**. The raw analyzer reply remains available in the version help. A
+trailing `a` is observed in those replies; its precise vendor meaning is not
+established here and is not treated as an updater error.
 
 Without a cable, expand **Check a version without USB** for the manual comparison
 and release table. This section hides while an identified instrument is connected

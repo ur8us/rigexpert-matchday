@@ -42,7 +42,7 @@ export async function installMock(page, scenario = {}) {
         window.mockCalls.push({ id, opcode: data[0] });
         if (id === 7) {
           const command = new TextDecoder().decode(data.slice(1, 1 + data[0])).trim();
-          if (command === 'VER') this.replyText(`${serial(options.prefix || '1800')},${updated ? (options.finalVersion || '1.15.0a') : (options.version || '1.11.0a')},LIC3\r\n`);
+          if (command === 'VER') this.replyText(`${serial(options.prefix || '1800')},${updated ? (options.finalVersions?.[updateCount - 1] || options.finalVersion || '1.15.0a') : (options.version || '1.11.0a')},LIC3\r\n`);
           if (command === 'FULLINFO') this.replyText(`NAME\t${options.wrongModel ? 'Other' : 'Match'}\r\nHW\tTest\r\n`);
         } else if (id === 1) {
           hid.active = boot; hid.grants = options.bootPermission || options.bootDelay ? [] : [boot];
@@ -53,14 +53,14 @@ export async function installMock(page, scenario = {}) {
           if (opcode === 1) {
             reply[0] = 4; reply[1] = 60;
             view.setUint32(6, options.wrongBoot ? 123 : 0x987654ab, true);
-            const parts = (updated ? (options.finalVersion || '1.15.2') : (options.version || '1.11.0')).split('.').map(Number);
+            const parts = (updated ? (options.finalVersions?.[updateCount - 1] || options.finalVersion || '1.15.2') : (options.version || '1.11.0')).split('.').map(Number);
             view.setUint32(14, parts[0], true); view.setUint32(18, parts[1], true); view.setUint32(22, updated ? 2 : 0, true);
           } else if (opcode === 3 || opcode === 4 || opcode === 5) {
             if (options.interrupt && opcode === 4) {
               hid.grants = []; const event = new Event('disconnect'); event.device = boot; hid.dispatchEvent(event); throw new Error('Disconnected');
             }
             reply[0] = options.checkError && opcode === 5 ? 8 : 7;
-            if (opcode === 5) updated = true;
+            if (opcode === 5) { updated = true; updateCount++; }
           } else if (opcode === 6) { hid.active = app; hid.grants = [app]; return; }
           this.reply(0, reply);
         }
@@ -80,7 +80,7 @@ export async function installMock(page, scenario = {}) {
         this.grants = [this.active]; return this.grants;
       }
     }
-    let updated = false;
+    let updated = false, updateCount = 0;
     const app = new Device(0xa1de), boot = new Device(0xa1da), hid = new Hid();
     hid.active = app; hid.grants = options.granted ? [app] : [];
     window.mockCalls = []; window.mockRequests = [];
