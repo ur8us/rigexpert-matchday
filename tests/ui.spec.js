@@ -46,7 +46,7 @@ test('current device offers no automatic flash', async ({ page }) => {
   await expect(page.locator('#connect')).toBeHidden();
   await expect(page.locator('#capability')).toHaveText('MATCH connected over USB.');
   await expect(page.locator('#connection-tip')).toBeHidden();
-  await expect(page.locator('#disconnect')).toBeVisible();
+  await expect(page.locator('#disconnect')).toBeHidden();
   await expect(page.locator('#releases')).toBeHidden();
 });
 test('newer device is never downgraded', async ({ page }) => {
@@ -69,6 +69,8 @@ test('previous permission checks device automatically', async ({ page }) => {
   await boot(page, { granted: true }); await expect(page.locator('#review')).toBeVisible();
   await expect(page.locator('#connect')).toBeHidden();
   await expect(page.locator('#releases')).toBeHidden();
+  await page.locator('#help > summary').click();
+  await expect(page.locator('#disconnect')).toBeVisible();
   await page.locator('#disconnect').click();
   await expect(page.locator('#connect')).toBeVisible();
   await expect(page.locator('#releases')).toBeVisible();
