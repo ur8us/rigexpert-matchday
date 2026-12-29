@@ -42,9 +42,12 @@ export function validateManifest(data) {
   if (data?.schema !== 1 || !Array.isArray(data.releases) || !Number.isFinite(Date.parse(data.checkedAt)))
     fail('metadata', 'Release information is unavailable. Try refreshing, or check the official release notes.');
   const seen = new Set();
-  for (const r of data.releases) {
+  if (data.archives !== undefined && !Array.isArray(data.archives)) fail('metadata', 'Invalid release archive.');
+  const archived = new Set();
+  for (const r of [...data.releases, ...(data.archives || [])]) {
+    const isArchive = !data.releases.includes(r);
     const revision = MATCH.revisions[r.revision];
-    if (!revision || seen.has(r.revision) || r.model !== 'MATCH' || r.magic !== revision.magic ||
+    if (!revision || (!isArchive && seen.has(r.revision)) || r.model !== 'MATCH' || r.magic !== revision.magic ||
         !/^[a-f0-9]{64}$/.test(r.sha256) || !Number.isInteger(r.size) || r.size <= 512 || r.size > 2_000_000 ||
         !Number.isInteger(r.build) || !Array.isArray(r.history) ||
         !r.history.every(h => typeof h.version === 'string' && typeof h.text === 'string') ||
@@ -52,13 +55,32 @@ export function validateManifest(data) {
       fail('metadata', 'Release information failed validation. Updating is unavailable.');
     versionParts(r.version);
     const base = `https://rigexpert.com/files/firmware/match/rev_${r.revision}/`;
-    if (r.url !== `${base}latest/fw_Match_ver.${r.version}.bin` || r.source !== `${base}latest/` ||
+    const folder = isArchive ? 'old' : 'latest';
+    if (r.url !== `${base}${folder}/fw_Match_ver.${r.version}.bin` || r.source !== `${base}${folder}/` ||
         (r.notesUrl !== null && r.notesUrl !== `${base}latest/info.txt`))
       fail('metadata', 'Release information does not point to the official MATCH files.');
-    seen.add(r.revision);
+    if (isArchive) {
+      const key = `${r.revision}:${r.version}`;
+      const latest = data.releases.find(x => x.revision === r.revision);
+      if (archived.has(key) || !latest || compareVersions(r.version, latest.version) >= 0)
+        fail('metadata', 'Invalid release archive.');
+      archived.add(key);
+    } else seen.add(r.revision);
   }
   if (seen.size !== 2) fail('metadata', 'Release information is incomplete.');
   return data;
+}
+export function downgradeReleases(device, manifest) {
+  if (!MATCH.revisions[device.revision]?.flashEnabled || assess(device, manifest).state !== 'current') return [];
+  return (manifest.archives || []).filter(r => r.revision === device.revision &&
+    compareVersions(r.version, device.version) < 0 && !sameRelease(r.version, device.version))
+    .sort((a, b) => compareVersions(b.version, a.version));
+}
+export function selectRelease(device, manifest, targetVersion = null) {
+  if (targetVersion === null) return { ...assess(device, manifest), downgrade: false };
+  const release = downgradeReleases(device, manifest).find(r => r.version === targetVersion);
+  if (!release) fail('ineligible', 'This earlier release is not eligible for the connected MATCH. Check the device and release information again.');
+  return { state: 'available', release, downgrade: true };
 }
 export function freshness(manifest, now = Date.now()) {
   const age = now - Date.parse(manifest.checkedAt);
@@ -88,6 +110,6 @@ export function celebration(locale = 'en') {
 }
 export function capability(env = globalThis) {
   if (!env.isSecureContext) return 'Open MATCHDAY over HTTPS (or localhost) to connect an instrument.';
-  if (!env.navigator?.hid) return 'USB connection needs desktop Chrome or Edge with WebHID. You can still check your version below.';
+  if (!env.navigator?.hid) return 'This browser doesn’t provide WebHID, the USB connection this updater needs.';
   return null;
 }

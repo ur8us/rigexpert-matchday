@@ -48,7 +48,11 @@ We chose a same-origin JSON manifest, refreshed from official HTTPS directory
 listings every six hours, with `cache: no-store` in the page and no service worker.
 The checker verifies package identity, length and CRC, then publishes its SHA-256
 and provenance links. It never writes firmware to the repository. An official
-download plus local file selection is the practical CORS-compatible path.
+download plus local file selection remains the working fallback. The page now
+tries a credential-free, bounded direct fetch first, then reveals that fallback
+if CORS or networking prevents access. [Fetch CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests)
+explains why `no-cors` yields an opaque response rather than readable bytes.
+A relay or mirror was not selected because redistribution permission is unconfirmed.
 
 Version comparisons use numeric components, not decimals or strings: 1.11 follows
 1.9. The MATCH `a` suffix is an application marker observed on real replies. The
@@ -134,7 +138,25 @@ visible in Actions; the site fails closed after 48 hours.
 The [current AntScope2 README](https://github.com/rigexpert/AntScope2/blob/master/README.md)
 states GPL-3.0-or-later. This repository does not copy, translate, link or bundle
 that implementation. The JavaScript protocol adapter and tests were independently
-written around observed behavior; the illustration is original. Vendor firmware
+written around observed behavior; the visual assets are original. Vendor firmware
 is not redistributed. The MIT grant covers original project code, not vendor
 names, release notes, or firmware. Further device support requires the same
 provenance and compatibility review.
+
+## Compact interface and explicit rollback
+
+The default view contains one updater card. Manual comparison, release history
+and recovery guidance are collapsed inside it; device-specific changes and
+calibration warnings appear only when relevant. Unsupported browsers get a short
+desktop Chrome/Edge recommendation. [OpenPolyfill's Firefox WebHID extension](https://github.com/OpenPolyfill/WebHID)
+requires a native companion daemon, so it is described as an unvalidated option
+rather than an equivalent, installation-free route.
+
+RigExpert's [revision 1 archive](https://rigexpert.com/files/firmware/match/rev_1/old/)
+contains earlier packages. They are discovered and fully checked independently
+of the latest-version comparison. An up-to-date device may explicitly select
+one for its own revision. The state machine requires separate downgrade consent
+and independently checks the selected version after installation. No arbitrary
+local package or silent downgrade is allowed. Archive presence and package
+validation do not establish preservation of newer settings or calibration formats;
+that limitation is shown before the user confirms a rollback.

@@ -42,7 +42,9 @@ report ID from the payload, unlike HIDAPI's numbered write buffer.
 Require the exact manifest size and SHA-256, expected family, model `Match`,
 version/build, declared length, 16-byte alignment, and correct CRC. The manifest
 comes from the official HTTPS files. No raw factory image, arbitrary file,
-downgrade, cross-revision package, or unknown format is accepted. The package's
+silent downgrade, cross-revision package, or unknown format is accepted. An
+explicit downgrade is restricted to a verified official archive entry for the
+identified revision and requires separate consent. The package's
 512-byte host header is never sent as firmware payload.
 
 ## Update sequence

@@ -48,6 +48,9 @@ class ReleasesTests(unittest.TestCase):
             if url == root+'match/': return b'<a href="rev_1/">1</a><a href="rev_3/">3</a><a href="rev_8/">8</a>', {}
             revision = '3' if '/rev_3/' in url else '1'
             version = '2.1' if revision == '3' else '1.16'
+            if url.endswith(('rev_1/', 'rev_3/')): return b'<a href="latest/">latest</a><a href="old/">old</a>', {}
+            if url.endswith('old/'): return b'<a href="fw_Match_ver.1.9.bin">old</a><a href="../matchu/fw_Match_ver.1.1.bin">wrong</a>', {}
+            if '/old/' in url: return image('1.9', releases.REVISIONS[revision]), {}
             if url.endswith('latest/'):
                 return f'<a href="fw_Match_ver.{version}.bin">new</a><a href="info.txt">notes</a><a href="https://evil.test/fw.bin">ignore</a>'.encode(), {}
             if url.endswith('info.txt'): return f'{version} - New capabilities\n'.encode(), {}
@@ -57,6 +60,10 @@ class ReleasesTests(unittest.TestCase):
         self.assertEqual(result['unrecognizedRevisions'], ['rev_8/'])
         self.assertEqual(result['releases'][0]['notes'], 'New capabilities')
         self.assertNotIn('payload', result['releases'][0])
+        self.assertEqual(len(result['archives']), 2)
+        self.assertEqual(result['archives'][0]['version'], '1.9')
+        self.assertIn('/old/', result['archives'][0]['url'])
+        self.assertEqual(len(result['archives'][0]['sha256']), 64)
 
     def test_missing_firmware_fails(self):
         with patch.object(releases, 'listing', return_value=[]):

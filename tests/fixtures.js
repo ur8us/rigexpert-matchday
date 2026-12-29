@@ -2,15 +2,15 @@ import { crc32 } from '../src/firmware.js';
 import { MATCH } from '../src/domain.js';
 
 export const syntheticSerial = prefix => prefix + '0'.repeat(5);
-export async function fixture() {
+export async function fixture(releaseVersion = '1.15') {
   const bytes = new Uint8Array(512 + 128), view = new DataView(bytes.buffer);
   for (let i = 512; i < bytes.length; i++) bytes[i] = i % 251;
   view.setUint32(0, MATCH.revisions['1'].magic, true);
   view.setUint32(4, 128, true); view.setUint32(8, crc32(bytes.subarray(512)), true);
-  bytes.set(new TextEncoder().encode('Match\n1.15\n2\n01/01/2026\n00:00:00\n'), 12);
+  bytes.set(new TextEncoder().encode(`Match\n${releaseVersion}\n2\n01/01/2026\n00:00:00\n`), 12);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
   const releases = ['1', '3'].map(revision => {
-    const version = revision === '1' ? '1.15' : '2.0';
+    const version = revision === '1' ? releaseVersion : '2.0';
     const source = `https://rigexpert.com/files/firmware/match/rev_${revision}/latest/`;
     return { model: 'MATCH', revision, version, source, url: `${source}fw_Match_ver.${version}.bin`,
       notesUrl: `${source}info.txt`, size: bytes.length, magic: MATCH.revisions[revision].magic, build: 2,
@@ -52,7 +52,8 @@ export async function installMock(page, scenario = {}) {
           if (opcode === 1) {
             reply[0] = 4; reply[1] = 60;
             view.setUint32(6, options.wrongBoot ? 123 : 0x987654ab, true);
-            view.setUint32(14, 1, true); view.setUint32(18, updated ? 15 : 11, true); view.setUint32(22, updated ? 2 : 0, true);
+            const parts = (updated ? (options.finalVersion || '1.15.2') : (options.version || '1.11.0')).split('.').map(Number);
+            view.setUint32(14, parts[0], true); view.setUint32(18, parts[1], true); view.setUint32(22, updated ? 2 : 0, true);
           } else if (opcode === 3 || opcode === 4 || opcode === 5) {
             if (options.interrupt && opcode === 4) {
               hid.grants = []; const event = new Event('disconnect'); event.device = boot; hid.dispatchEvent(event); throw new Error('Disconnected');

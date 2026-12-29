@@ -4,7 +4,7 @@
 
 The Pages workflow runs on a main-branch push, manual dispatch and every six hours.
 After the tests pass it parses the official root, MATCH revisions and their
-`latest/` directories. It selects versions numerically within each known branch,
+`latest/` and `old/` directories. It selects versions numerically within each known branch,
 validates the full package, reads `info.txt` when present, and publishes only
 metadata. Downloaded bytes remain in process memory, not the repository/artifact.
 
@@ -12,7 +12,10 @@ The manifest records source URL, file date, hash, byte count, package family,
 version/build, notes/history and successful-check time. Unknown hardware branches
 are recorded for maintainer attention; they are not automatically enabled. Files
 with changed bytes but unchanged version, downgraded `latest/`, missing branches,
-bad CRC, unexpected family or invalid headers fail the job.
+bad CRC, unexpected family or invalid headers fail the job. Archive entries get
+the same package checks and same-version fingerprint guard. Only lower versions
+are recorded as archives. The browser enables their selection only for a current,
+identified instrument in a hardware family already enabled for flashing.
 
 When a refresh fails, the deployed site keeps its last successful metadata. After
 48 hours the client disables updating and describes the information as stale.
@@ -64,3 +67,20 @@ protocol, safe boot transition, package provenance, acknowledgment behavior and
 recovery limits. Add an adapter and independent tests. Use only material licensed
 for incorporation; researching another project's protocol does not authorize
 copying its code into this MIT project.
+
+## Direct firmware downloads
+
+The browser requests the selected official URL with CORS, without cookies or a
+referrer, and refuses redirects. The response is streamed into a bounded buffer
+and checked against the manifest before any reboot. Downloads time out after
+60 seconds and are discarded on disconnect or a changed selection. Failures
+reveal the official-download/local-file fallback; they never start a flash.
+
+RigExpert's server did not include `Access-Control-Allow-Origin` in the tested
+firmware responses. Automatic fetching requires the vendor to permit the origin
+`https://ur8us.github.io` on the firmware responses, including archived releases.
+The origin has no project path. Alternatively, serving this app on the firmware
+origin would avoid the cross-origin restriction. A relay or mirror would need
+separate hosting and confirmed firmware-distribution permission; neither is
+configured here. `no-cors` cannot provide readable firmware bytes. See
+[MDN's fetch/CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests).

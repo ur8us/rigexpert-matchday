@@ -1,6 +1,6 @@
 # Notices and provenance
 
-Original MATCHDAY source, styles and schematic instrument illustration are
+Original MATCHDAY source, styles and visual assets are
 licensed under MIT. This license does not relicense third-party firmware,
 trademarks or manufacturer release notes.
 

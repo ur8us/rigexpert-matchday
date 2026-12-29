@@ -69,7 +69,7 @@ def package(body, expected_version, magic):
 def discover():
     if 'match/' not in listing(ROOT): raise ValueError('MATCH directory missing')
     revisions = listing(ROOT + 'match/')
-    releases = []
+    releases, archives = [], []
     unknown = [x for x in revisions if re.fullmatch(r'rev_\d+/', x) and x[4:-1] not in REVISIONS]
     for revision, magic in REVISIONS.items():
         if f'rev_{revision}/' not in revisions: raise ValueError('Expected hardware revision missing')
@@ -92,8 +92,23 @@ def discover():
                          'source': source, 'url': source + filename, 'notesUrl': notes_url,
                          'publishedAt': published, 'dateMeaning': 'Official file last-modified date; not a confirmed release date',
                          'notes': summary, 'history': history, **info})
+        branch = f'{ROOT}match/rev_{revision}/'
+        if 'old/' in listing(branch):
+            archive_source = branch + 'old/'
+            for filename in sorted(set(listing(archive_source))):
+                match = re.fullmatch(r'fw_Match_ver\.(\d+\.\d+(?:\.\d+)?)\.bin', filename)
+                if not match or version(match[1]) >= version(release_version): continue
+                body, headers = get(archive_source + filename)
+                info = package(body, match[1], magic)
+                published = headers.get('Last-Modified')
+                published = parsedate_to_datetime(published).date().isoformat() if published else 'Not published'
+                summary = next((h['text'] for h in history if h['version'] == match[1]), 'No release notes published for this earlier version.')
+                archives.append({'model': 'MATCH', 'revision': revision, 'version': match[1],
+                                 'source': archive_source, 'url': archive_source + filename, 'notesUrl': notes_url,
+                                 'publishedAt': published, 'dateMeaning': 'Official file last-modified date; not a confirmed release date',
+                                 'notes': summary, 'history': history, **info})
     return {'schema': 1, 'checkedAt': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
-            'source': ROOT, 'unrecognizedRevisions': unknown, 'releases': releases}
+            'source': ROOT, 'unrecognizedRevisions': unknown, 'releases': releases, 'archives': archives}
 
 def main():
     parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); args = parser.parse_args()
@@ -107,6 +122,11 @@ def main():
                 raise ValueError('Official latest version moved backwards; manual review required')
             if previous and release['version'] == previous['version'] and release['sha256'] != previous['sha256']:
                 raise ValueError('Official bytes changed without a version change; manual review required')
+        previous_files = {(r['revision'], r['version']): r['sha256'] for r in old['releases'] + old.get('archives', [])}
+        for release in result['releases'] + result['archives']:
+            previous_hash = previous_files.get((release['revision'], release['version']))
+            if previous_hash and previous_hash != release['sha256']:
+                raise ValueError('Official archived bytes changed without a version change; manual review required')
     if args.check:
         print(json.dumps({'releases': [{'revision': r['revision'], 'version': r['version']} for r in result['releases']], 'checked': True}))
     else:

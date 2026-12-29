@@ -1,4 +1,5 @@
-import { assess, capability, celebration, compareVersions, freshness, MATCH, needsCalibration, sameRelease, validateManifest } from './domain.js';
+import { assess, capability, celebration, compareVersions, downgradeReleases, freshness, MATCH, needsCalibration, sameRelease, selectRelease, validateManifest } from './domain.js';
+import { downloadFirmware } from './download.js';
 import { validateImage } from './firmware.js';
 import { BrowserTransport } from './hid.js';
 import { UpdateSession } from './updater.js';
@@ -6,11 +7,17 @@ import { UpdateSession } from './updater.js';
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
 const show = (id, visible = true) => { $(id).hidden = !visible; };
-let manifest = null, session = null, image = null, connecting = false, releaseLock = null, bootWaiter = null;
+let manifest = null, session = null, image = null, connecting = false, releaseLock = null, bootWaiter = null, downloadController = null, targetVersion = null;
 const transport = navigator.hid ? new BrowserTransport() : null;
 const unavailable = capability();
 text('capability', unavailable || 'Desktop WebHID is available. You’re ready to connect.');
 $('connect').disabled = !!unavailable;
+show('browser-help', !!unavailable && !navigator.hid);
+show('connection-tip', !unavailable);
+if (unavailable) {
+  text('status-title', 'Let’s get you connected.');
+  text('status-detail', 'You can still check firmware versions here without USB. To update your MATCH, please use a supported desktop browser.');
+}
 
 function displayError(error) {
   show('error');
@@ -31,7 +38,7 @@ const messages = {
   newer: ['Your MATCH is ahead of this release.', 'Its version is newer than our verified release. We will not downgrade it.'],
   stale: ['Let’s get fresh release information.', 'The last successful release check is over 48 hours old or your computer clock is incorrect. Updating is disabled; check the official files or return after the next refresh.'],
   metadata: ['Connected. Release information is unavailable.', 'We can read your instrument, but cannot determine whether it is up to date. Refresh or check the official directory.'],
-  available: ['A fresh update is waiting.', 'Review what’s changing, open the official firmware file, and start when you’re ready.'],
+  available: ['A fresh update is waiting.', 'We’ll prepare the correct official firmware. Review the changes, then start when you’re ready.'],
   unvalidated: ['We found your MATCH revision 3.', 'Version checking is available. Browser flashing for this revision awaits hardware validation. Use official FlashTool for updates.'],
   validating: ['Checking every byte.', 'Verifying the complete firmware package before restarting your instrument.'],
   restarting: ['A quick change of clothes.', 'Your MATCH is restarting into its update mode. A brief USB disconnect is expected.'],
@@ -49,19 +56,10 @@ function notify(event) {
     text('support-pill', `MATCH · revision ${identity.revision} · ${identity.version}`);
     show('disconnect');
   }
-  if (stage === 'available') {
-    setStep(1); show('review');
-    text('current-version', identity.version); text('next-version', release.version);
-    text('device-revision', `Hardware revision ${identity.revision}`);
-    const changes = release.history.filter(h => {
-      try { return compareVersions(h.version, identity.version) > 0 && compareVersions(h.version, release.version) <= 0; }
-      catch { return false; }
-    });
-    text('benefits', changes.length ? changes.map(h => `${h.version}: ${h.text}`).join(' • ') : release.notes);
-    $('firmware-download').href = release.url;
-    show('calibration-label', needsCalibration(identity.version, release.version));
-    $('calibration').checked = false;
+  if (stage === 'current') {
+    show('review', false); renderDowngrades(identity);
   }
+  if (stage === 'available') reviewRelease(identity, release, false);
   if (stage === 'permission') show('boot-permission');
   if (stage === 'writing') {
     $('progress').value = Math.floor(event.progress * 100);
@@ -80,6 +78,76 @@ function notify(event) {
     show('progress-panel', false); displayError(event.error);
     text('status-title', event.writesStarted ? 'The update is not verified.' : 'The update did not complete.');
     text('status-detail', event.writesStarted ? 'Keep power stable. Do not retry partial blocks. See the recovery instructions below.' : event.rebooted ? 'The instrument may still be in bootloader mode. No firmware was written; use official FlashTool to return it to service if it does not restart normally.' : 'Your instrument has not been restarted or flashed. Review the message below.');
+  }
+}
+function renderDowngrades(identity) {
+  const releases = manifest ? downgradeReleases(identity, manifest) : [];
+  const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Choose a version…';
+  $('older-version').replaceChildren(placeholder);
+  for (const release of releases) {
+    const option = document.createElement('option'); option.value = release.version; option.textContent = release.version;
+    $('older-version').append(option);
+  }
+  $('downgrade-options').open = false; show('downgrade-options', releases.length > 0);
+}
+function reviewRelease(identity, release, downgrade) {
+  resetFirmware(); if (!downgrade) targetVersion = null;
+  setStep(1); show('review'); show('downgrade-options', false);
+  text('current-version', identity.version); text('next-version', release.version);
+  text('device-revision', `Hardware revision ${identity.revision}`);
+  const changes = release.history.filter(h => {
+    try { return downgrade
+      ? compareVersions(h.version, release.version) > 0 && compareVersions(h.version, identity.version) <= 0
+      : compareVersions(h.version, identity.version) > 0 && compareVersions(h.version, release.version) <= 0; }
+    catch { return false; }
+  });
+  text('benefits', (downgrade ? 'Changes in newer versions that you may lose: ' : '') +
+    (changes.length ? changes.map(h => `${h.version}: ${h.text}`).join(' • ') : release.notes));
+  if (downgrade) {
+    text('status-title', 'Review your earlier firmware.');
+    text('status-detail', `You chose ${release.version} for this MATCH revision. Review the tradeoffs before installing it.`);
+  }
+  $('firmware-download').href = release.url;
+  show('calibration-label', needsCalibration(identity.version, release.version)); $('calibration').checked = false;
+  show('downgrade-label', downgrade); $('downgrade-consent').checked = false;
+  show('cancel-downgrade', downgrade);
+  text('update', downgrade ? `Install version ${release.version}` : 'Update my MATCH ↗');
+  void prepareFirmware();
+}
+function resetFirmware() {
+  ++fileGeneration; downloadController?.abort(); downloadController = null;
+  image = null; $('update').disabled = true; $('firmware-file').value = '';
+}
+function updateReady() {
+  try {
+    const { state, release, downgrade } = selectRelease(session.identity, manifest, targetVersion);
+    $('update').disabled = !image || state !== 'available' ||
+      (needsCalibration(session.identity.version, release.version) && !$('calibration').checked) ||
+      (downgrade && !$('downgrade-consent').checked);
+  } catch { $('update').disabled = true; }
+}
+async function prepareFirmware() {
+  if (!session?.identity || session.busy) return;
+  resetFirmware(); const generation = fileGeneration;
+  const controller = new AbortController(); downloadController = controller;
+  const timer = setTimeout(() => controller.abort(), 60_000);
+  show('error', false); show('download-fallback', false);
+  text('file-status', 'Downloading the correct firmware from RigExpert…');
+  try {
+    const { state, release } = selectRelease(session.identity, manifest, targetVersion);
+    if (state !== 'available') throw { code: 'image', message: 'No eligible firmware is available.' };
+    const valid = await downloadFirmware(release, session.identity.revision, { signal: controller.signal });
+    if (generation !== fileGeneration) return;
+    image = valid.bytes;
+    text('file-status', `Verified official MATCH ${release.version} firmware. Ready when you are.`); updateReady();
+  } catch (error) {
+    if (generation !== fileGeneration) return;
+    show('download-fallback');
+    text('file-status', error.code === 'image' ? 'Downloaded file rejected. No firmware sent.' : 'Automatic download unavailable. Your MATCH has not been changed.');
+    if (error.code === 'image') displayError(error);
+  } finally {
+    clearTimeout(timer);
+    if (generation === fileGeneration) downloadController = null;
   }
 }
 function renderReleases() {
@@ -140,9 +208,9 @@ function bootPermission() {
 async function connectDevice(devicePromise) {
   if (connecting || session?.busy) return;
   connecting = true; $('connect').disabled = true;
-  ++fileGeneration;
+  resetFirmware(); targetVersion = null; show('downgrade-options', false);
   show('error', false); show('review', false); show('success', false);
-  image = null; $('update').disabled = true; $('firmware-file').value = ''; text('file-status', 'No file selected.');
+  image = null; $('update').disabled = true; $('firmware-file').value = ''; text('file-status', 'Preparing your official firmware…');
   try {
     const device = await devicePromise;
     await acquireLock();
@@ -162,33 +230,48 @@ $('boot-permission').addEventListener('click', async () => {
 });
 $('disconnect').addEventListener('click', async () => {
   if (session?.busy || connecting) return;
-  await session?.link?.close(); session = null; image = null; ++fileGeneration; unlock();
+  await session?.link?.close(); session = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
   show('review', false); show('disconnect', false); show('success', false);
   text('status-title', 'See you on the air.'); text('status-detail', 'The device connection is closed. You can safely unplug your MATCH.');
   text('support-pill', 'MATCH only · USB');
 });
 let fileGeneration = 0;
 $('firmware-file').addEventListener('change', async () => {
-  const generation = ++fileGeneration; image = null; $('update').disabled = true;
+  const file = $('firmware-file').files[0];
+  resetFirmware(); const generation = fileGeneration; image = null; $('update').disabled = true;
   show('error', false);
-  const file = $('firmware-file').files[0]; if (!file || !session?.identity) return;
+  if (!file || !session?.identity) return;
   try {
     if (file.size > 2_000_000) throw { code: 'image', message: 'This firmware file is too large.' };
-    const { state, release } = assess(session.identity, manifest);
+    const { state, release } = selectRelease(session.identity, manifest, targetVersion);
     if (state !== 'available') throw { code: 'image', message: 'No eligible update is available.' };
     text('file-status', 'Checking the official file…');
     const valid = await validateImage(await file.arrayBuffer(), release, session.identity.revision);
     if (generation !== fileGeneration) return;
     image = valid.bytes; text('file-status', `Verified official MATCH ${release.version} file. Ready when you are.`);
-    $('update').disabled = needsCalibration(session.identity.version, release.version) && !$('calibration').checked;
+    show('download-fallback', false); updateReady();
   } catch (error) { if (generation === fileGeneration) { text('file-status', 'File rejected. No firmware sent.'); displayError(error); } }
 });
-$('calibration').addEventListener('change', () => { $('update').disabled = !image || !$('calibration').checked; });
+$('calibration').addEventListener('change', updateReady);
+$('downgrade-consent').addEventListener('change', updateReady);
+$('retry-download').addEventListener('click', prepareFirmware);
+$('review-downgrade').addEventListener('click', () => {
+  if (!session?.identity || session.busy || connecting || !$('older-version').value) return;
+  try {
+    targetVersion = $('older-version').value;
+    const { release } = selectRelease(session.identity, manifest, targetVersion);
+    reviewRelease(session.identity, release, true);
+  } catch (error) { targetVersion = null; displayError(error); }
+});
+$('cancel-downgrade').addEventListener('click', () => {
+  resetFirmware(); targetVersion = null; show('review', false); show('error', false); setStep(0);
+  if (session?.identity) notify({ stage: 'current', identity: session.identity });
+});
 $('update').addEventListener('click', async () => {
   if (!image || session?.busy) return;
   document.body.classList.add('updating'); show('review', false); show('progress-panel'); show('error', false); setStep(2);
   $('connect').disabled = true; $('disconnect').disabled = true; $('update').disabled = true;
-  try { await session.update(image, { deliberate: true, calibrationAccepted: $('calibration').checked }); }
+  try { await session.update(image, { deliberate: true, calibrationAccepted: $('calibration').checked, targetVersion, downgradeAccepted: $('downgrade-consent').checked }); }
   catch { /* The session supplies the stage-specific recovery message. */ }
   finally {
     document.body.classList.remove('updating'); $('connect').disabled = !!unavailable; $('disconnect').disabled = false;
@@ -218,7 +301,7 @@ if (transport) {
   });
   navigator.hid.addEventListener('disconnect', event => {
     if (session?.link?.device === event.device && !session.busy) {
-      session.link.close(); session.link = null; image = null; ++fileGeneration; unlock();
+      session.link.close(); session.link = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
       show('review', false); show('disconnect', false);
       text('status-title', 'Your MATCH stepped out.'); text('status-detail', 'Reconnect and switch it on. We’ll check it again automatically if permission is still available.');
     }

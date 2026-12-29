@@ -53,3 +53,13 @@ instrument silently. First-time permission and first-time bootloader permission
 must come from a user click. An empty chooser is not a device-version result.
 Physically connect only the intended instrument. The site uses a Web Lock to
 prevent concurrent operations in its own tabs; it cannot lock out native software.
+
+## Browser extensions
+
+Firefox community extensions can supply a WebHID-compatible interface, but they
+also require native software. For example, [OpenPolyfill WebHID](https://github.com/OpenPolyfill/WebHID)
+uses an extension plus a local companion daemon. This combination has not been
+tested with MATCH bootloader transitions, transfers or reconnect verification.
+API presence alone is not proof of hardware compatibility; desktop Chrome/Edge
+remains the supported recommendation. No Safari extension path was validated.
+The page explains this when WebHID is unavailable.

@@ -1,4 +1,4 @@
-import { assess, fail, needsCalibration, sameRelease, versionParts, MATCH } from './domain.js';
+import { assess, fail, needsCalibration, sameRelease, selectRelease, versionParts, MATCH } from './domain.js';
 import { validateImage, transferFirmware } from './firmware.js';
 
 export class UpdateSession {
@@ -22,7 +22,7 @@ export class UpdateSession {
     this.emit(result.state, { identity: this.identity, release: result.release });
     return result;
   }
-  async update(buffer, { deliberate = false, calibrationAccepted = false } = {}) {
+  async update(buffer, { deliberate = false, calibrationAccepted = false, targetVersion = null, downgradeAccepted = false } = {}) {
     if (this.busy) fail('busy', 'An update is already in progress.');
     if (!deliberate || !this.identity || !this.link) fail('consent', 'Connect and review the update before starting.');
     this.busy = true; this.writesStarted = false;
@@ -31,8 +31,9 @@ export class UpdateSession {
       const current = await this.link.identity();
       if (current.serial !== this.identity.serial || current.revision !== this.identity.revision || current.version !== this.identity.version)
         fail('changed', 'The connected instrument changed. Check it again before updating.');
-      const { state, release } = assess(current, this.manifest);
+      const { state, release, downgrade } = selectRelease(current, this.manifest, targetVersion);
       if (state !== 'available') fail('ineligible', 'A newer, verified update is not available for this device.');
+      if (downgrade && !downgradeAccepted) fail('consent', 'Confirm the downgrade and possible loss of features before installing an earlier version.');
       if (needsCalibration(current.version, release.version) && !calibrationAccepted)
         fail('calibration', 'Confirm that you will repeat user calibration after this update.');
       this.emit('validating');

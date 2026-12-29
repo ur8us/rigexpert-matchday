@@ -27,15 +27,23 @@ never default to revision 1.
    this stage. Previously authorized devices can be checked automatically.
 3. Review the installed and proposed versions and intervening release notes.
    Updates crossing **1.11 require repeating previous user calibrations**.
-4. Download the file linked directly from RigExpert and open it in the page.
-   The page checks the full package, hardware family, size, CRC-32 and SHA-256.
+4. The page tries to download the correct firmware automatically from RigExpert.
+   If that is blocked, it reveals the official download link and local file picker.
+   Both paths check the package, hardware family, size, CRC-32 and SHA-256.
 5. Choose **Update my MATCH**. If the browser asks again after the reboot,
    allow the **AA-Boot** device belonging to this instrument. Keep power stable,
    the computer awake and the tab open.
 6. Success is shown only after the bootloader checks the image and the running
    instrument independently confirms its identity, new version and license.
 
-Without a cable, use the manual comparison and release table. The MATCH startup
+When the analyzer is current, **Install an earlier version** lists verified
+archived releases for its revision. Select a version, review changes that may be
+lost, and accept the separate downgrade confirmation. Nothing downgrades
+automatically. Rollback has automated coverage but has not been physically
+validated; older releases may affect features, settings or calibration.
+
+Without a cable, expand **Check a version without USB** for the manual comparison
+and release table. The MATCH startup
 screen displays its firmware version. Ask RigExpert if its hardware revision is
 unknown; do not infer it from the installed version alone.
 
@@ -50,8 +58,10 @@ flashing. GitHub schedules can be delayed or disabled after repository inactivit
 
 Only metadata and file fingerprints are published. Firmware binaries are never
 committed, deployed, proxied or redistributed. RigExpert's server did not supply
-CORS permission when tested, so a browser cannot fetch these bytes directly into
-the app. Users download from the official link and select the file locally.
+CORS permission when tested, so automatic fetching currently falls back to
+downloading from the official link and selecting the file locally. If RigExpert
+enables CORS for this site, automatic fetching works without another code change.
+No proxy, mirror or browser security bypass is used.
 Published file timestamps are labeled as such, rather than invented release dates.
 
 New revisions are recorded for review but never enabled automatically. A file
@@ -93,14 +103,14 @@ Open `http://localhost:4173`. `dist/` contains only the static website.
 memory for validation and discard it after hashing.
 
 The modules separate device definitions and version rules (`domain.js`), package
-validation (`firmware.js`), WebHID (`hid.js`), the update state machine
+validation (`firmware.js`), bounded official downloads (`download.js`), WebHID (`hid.js`), the update state machine
 (`updater.js`), and the interface (`app.js`). Adding a model requires its own
 verified identity, package family, transport/protocol, recovery evidence and tests.
 Do not extend a VID/PID filter alone: these USB IDs are shared across products.
 
 ## License and independence
 
-Original project code and original illustration: **MIT**. No AntScope2 code,
+Original project code and visual assets: **MIT**. No AntScope2 code,
 manufacturer logos, screenshots, proprietary firmware or diagnostic captures are
 included. AntScope2 is GPL-3.0-or-later; its public behavior was researched and the
 client was independently implemented. Vendor release-note text in the manifest

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checkedAt": "2026-12-29T09:30:05+00:00",
+  "checkedAt": "2026-12-29T09:58:58+00:00",
   "source": "https://rigexpert.com/files/firmware/",
   "unrecognizedRevisions": [],
   "releases": [
@@ -80,6 +80,679 @@
       "sha256": "029c9adbab8ec6a74fcd0cbd83e3de15cf1c0e8c90f7cd25a0a962411d5f90cc",
       "magic": 2557892332,
       "build": 6
+    }
+  ],
+  "archives": [
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.1",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.1.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2024-12-20",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Initial version",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 372224,
+      "sha256": "b3851d373d1362cd2ba772835243d7ef6b8587690b5f8cf7e7126fcf8b042657",
+      "magic": 2557891755,
+      "build": 2
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.11",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.11.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2026-04-16",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 443680,
+      "sha256": "a271a05e71e99b9e7529ba1cd62bf3cd591e13a1ffee3b71eea52b649714af4e",
+      "magic": 2557891755,
+      "build": 0
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.12",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.12.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2026-05-11",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Added indacator of calibration progress",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 444336,
+      "sha256": "563bf756208ba6ce74b3287b68c03529d3863344141702f3f1ff6185bedc072e",
+      "magic": 2557891755,
+      "build": 0
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.2",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.2.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2024-12-26",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "\"Basic\" profile is extended to 75 MHz",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 372400,
+      "sha256": "9a3988f3a7b19efef085531e0012a5637eb5f132586e5dad1289907f61163638",
+      "magic": 2557891755,
+      "build": 2
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.3",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.3.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2025-01-24",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated ",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 374992,
+      "sha256": "a68a36d1ac98aeb24c044de7d5970c19909ef69dec1ab81b3f6c8b4cb0dfbe32",
+      "magic": 2557891755,
+      "build": 3
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.4",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.4.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2025-02-11",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Saving of language is fixed on the Base profile",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 376640,
+      "sha256": "7f382be77ed805c0d02bbec006f0143b2b5c42f8a5956862d2493c178b380ddd",
+      "magic": 2557891755,
+      "build": 3
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.5",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.5.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2025-07-25",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Chinese is added and power profiles are changed",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 435136,
+      "sha256": "b381a7186d6ece564b3474e9adf006a14f1d1f1df8cca871871c51aa1f9d0570",
+      "magic": 2557891755,
+      "build": 0
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.6",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.6.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2025-09-29",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Japanese is added to user interface",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 441824,
+      "sha256": "5b13cee7fdc61c029c8dbbe645751bd8dee2f0894f9b69e157431191ec808c17",
+      "magic": 2557891755,
+      "build": 2
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.7",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.7.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2025-10-08",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Update of User OSL",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 441984,
+      "sha256": "f3671886a87bb8e44bc42e710041ff89d3b5c5f9444280ec843ffcf1c0b2c417",
+      "magic": 2557891755,
+      "build": 0
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.8",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.8.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2026-03-16",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "Fixed BLE icon",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 442064,
+      "sha256": "617c6476624e214578aa3e41dd7d5a84dcc79117b3f6e7c9323fd0750ada36b3",
+      "magic": 2557891755,
+      "build": 0
+    },
+    {
+      "model": "MATCH",
+      "revision": "1",
+      "version": "1.9",
+      "source": "https://rigexpert.com/files/firmware/match/rev_1/old/",
+      "url": "https://rigexpert.com/files/firmware/match/rev_1/old/fw_Match_ver.1.9.bin",
+      "notesUrl": "https://rigexpert.com/files/firmware/match/rev_1/latest/info.txt",
+      "publishedAt": "2026-04-06",
+      "dateMeaning": "Official file last-modified date; not a confirmed release date",
+      "notes": "No release notes published for this earlier version.",
+      "history": [
+        {
+          "version": "1.1",
+          "text": "Initial version"
+        },
+        {
+          "version": "1.2",
+          "text": "\"Basic\" profile is extended to 75 MHz"
+        },
+        {
+          "version": "1.3",
+          "text": "The list of languages for the Basic profile is expanded in \"Basic\" profile. The LC meter is adde to \"RFE\" profile. The measurement algorithm is updated "
+        },
+        {
+          "version": "1.4",
+          "text": "Saving of language is fixed on the Base profile"
+        },
+        {
+          "version": "1.5",
+          "text": "Chinese is added and power profiles are changed"
+        },
+        {
+          "version": "1.6",
+          "text": "Japanese is added to user interface"
+        },
+        {
+          "version": "1.7",
+          "text": "Update of User OSL"
+        },
+        {
+          "version": "1.8",
+          "text": "Fixed BLE icon"
+        },
+        {
+          "version": "1.11",
+          "text": "Fixed User calibration and Multe' screen for 70 cm band. The previous user calibrations must be done again"
+        },
+        {
+          "version": "1.12",
+          "text": "Added indacator of calibration progress"
+        },
+        {
+          "version": "1.15",
+          "text": "fixed the data exchange via BLE"
+        }
+      ],
+      "size": 443264,
+      "sha256": "f716a3bf48f7a93111bb60d71257d8912d30cfa9d7c1c159f0e3d48e1bf30f06",
+      "magic": 2557891755,
+      "build": 0
     }
   ]
 }

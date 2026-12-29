@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { assess, capability, celebration, compareVersions, identify, MATCH, needsCalibration, validateManifest, versionParts } from '../src/domain.js';
+import { assess, capability, celebration, compareVersions, downgradeReleases, identify, MATCH, needsCalibration, selectRelease, validateManifest, versionParts } from '../src/domain.js';
 import { bootPacket, crc32, parseBootIdentity, transferFirmware, validateImage } from '../src/firmware.js';
+import { downloadFirmware } from '../src/download.js';
 import { HidLink } from '../src/hid.js';
 import { UpdateSession } from '../src/updater.js';
 import { fixture, syntheticSerial } from './fixtures.js';
@@ -87,13 +88,20 @@ test('HID request rejects timeout and clears pending operation', async () => {
   expect(link.pending).toBe(null); await link.close();
 });
 
-async function setupSession(fault = '') {
-  const f = await fixture(); const commands = [], stages = []; let installed = false;
+async function setupSession(fault = '', targetVersion = null) {
+  const f = await fixture();
+  if (targetVersion) {
+    const old = await fixture(targetVersion); const archive = old.manifest.releases[0];
+    archive.source = archive.source.replace('/latest/', '/old/'); archive.url = archive.url.replace('/latest/', '/old/');
+    f.manifest.archives = [archive]; f.bytes = old.bytes; f.identity.version = '1.15.2a';
+  }
+  const expected = (targetVersion || '1.15').split('.').map(Number);
+  const commands = [], stages = []; let installed = false;
   const app = { identity: async () => f.identity, close: async () => {}, rebootToBootloader: async () => { commands.push('RESET'); } };
-  const boot = { close: async () => {}, bootIdentity: async () => ({ magic: fault === 'family' ? 0 : MATCH.revisions['1'].magic, version: installed ? [1,15,2] : [1,11,0] }),
+  const boot = { close: async () => {}, bootIdentity: async () => ({ magic: fault === 'family' ? 0 : MATCH.revisions['1'].magic, version: installed ? [expected[0],expected[1],2] : versionParts(f.identity.version) }),
     expectOK: async p => { commands.push(p[0]); if (fault === 'interrupt' && p[0] === 4) throw Error('unplug'); if (fault === 'check' && p[0] === 5) throw Error('check failed'); if (p[0] === 5) installed = true; },
     start: async () => { commands.push('START'); } };
-  const after = { ...app, identity: async () => ({ ...f.identity, version: fault === 'verify' ? '1.11.0a' : '1.15.0a',
+  const after = { ...app, identity: async () => ({ ...f.identity, version: fault === 'verify' ? '1.11.0a' : `${targetVersion || '1.15'}.2a`,
     serial: fault === 'swapped' ? syntheticSerial('1810') : f.identity.serial, license: fault === 'license' ? '0' : f.identity.license }) };
   const device = { productId: MATCH.applicationId };
   const transport = { granted: async () => [device], open: async () => app,
@@ -139,4 +147,72 @@ test('calibration consent is enforced independently of the UI', async () => {
   const f = await setupSession(); f.identity.version = '1.9';
   await expect(f.session.update(f.bytes, { deliberate: true })).rejects.toThrow('calibration');
   expect(f.commands).toEqual([]);
+});
+
+test('official automatic download omits credentials and validates complete bytes', async () => {
+  const f = await fixture(); let request;
+  const result = await downloadFirmware(f.manifest.releases[0], '1', { fetcher: async (url, options) => {
+    request = { url, options }; return new Response(f.bytes);
+  } });
+  expect(request.url).toBe(f.manifest.releases[0].url);
+  expect(request.options).toMatchObject({ mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+  expect(result.bytes).toEqual(f.bytes);
+});
+for (const fault of ['short', 'long', 'corrupt', 'http', 'network']) {
+  test(`automatic download rejects ${fault}`, async () => {
+    const f = await fixture();
+    const fetcher = async () => {
+      if (fault === 'network') throw new TypeError('Network unavailable');
+      if (fault === 'http') return new Response('Not found', { status: 404 });
+      if (fault === 'short') return new Response(f.bytes.slice(0, -1));
+      if (fault === 'long') return new Response(new Uint8Array(f.bytes.length + 1));
+      f.bytes[600] ^= 1; return new Response(f.bytes);
+    };
+    await expect(downloadFirmware(f.manifest.releases[0], '1', { fetcher })).rejects.toThrow();
+  });
+}
+test('download rejects unofficial URL before any network request', async () => {
+  const f = await fixture(); f.manifest.releases[0].url = 'https://example.com/image.bin';
+  let requested = false;
+  await expect(downloadFirmware(f.manifest.releases[0], '1', { fetcher: async () => { requested = true; } })).rejects.toThrow();
+  expect(requested).toBe(false);
+});
+test('downgrade selection uses verified archive only and preserves latest comparison', async () => {
+  const f = await setupSession('', '1.12');
+  expect(assess(f.identity, f.manifest).state).toBe('current');
+  expect(downgradeReleases(f.identity, f.manifest).map(r => r.version)).toEqual(['1.12']);
+  expect(selectRelease(f.identity, f.manifest, '1.12').downgrade).toBe(true);
+  expect(() => selectRelease(f.identity, f.manifest, '1.9')).toThrow();
+  f.manifest.checkedAt = '2000-01-01T00:00:00Z';
+  expect(() => selectRelease(f.identity, f.manifest, '1.12')).toThrow();
+});
+test('downgrade without explicit consent never reboots', async () => {
+  const f = await setupSession('', '1.12');
+  await expect(f.session.update(f.bytes, { deliberate: true, targetVersion: '1.12' })).rejects.toThrow('Confirm the downgrade');
+  expect(f.commands).toEqual([]);
+});
+test('current firmware cannot silently downgrade by selecting an older file', async () => {
+  const f = await setupSession('', '1.12');
+  await expect(f.session.update(f.bytes, { deliberate: true })).rejects.toThrow();
+  expect(f.commands).toEqual([]);
+});
+test('explicit downgrade verifies bootloader and final application version', async () => {
+  const f = await setupSession('', '1.12');
+  const after = await f.session.update(f.bytes, { deliberate: true, targetVersion: '1.12', downgradeAccepted: true });
+  expect(after.version).toBe('1.12.2a'); expect(f.stages.at(-1)).toBe('success');
+  expect(f.commands).toEqual(['RESET',3,4,4,5,'START']);
+});
+test('downgrade rejects same-revision but wrong version bytes before reboot', async () => {
+  const f = await setupSession('', '1.12'); const latest = await fixture();
+  await expect(f.session.update(latest.bytes, { deliberate: true, targetVersion: '1.12', downgradeAccepted: true })).rejects.toThrow();
+  expect(f.commands).toEqual([]);
+});
+test('archive metadata cannot substitute an unofficial or cross-revision URL', async () => {
+  const f = await setupSession('', '1.12');
+  f.manifest.archives[0].url = f.manifest.archives[0].url.replace('rev_1', 'rev_3');
+  expect(() => validateManifest(f.manifest)).toThrow();
+});
+test('revision 3 remains gated even with an explicit downgrade request', async () => {
+  const f = await setupSession('', '1.12');
+  expect(() => selectRelease({ ...f.identity, revision: '3', version: '2.0' }, f.manifest, '1.12')).toThrow();
 });
