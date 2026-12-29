@@ -7,16 +7,17 @@ private system paths or browser profiles are published.
 
 | Suite | Passed | Failed | Scope |
 | --- | ---: | ---: | --- |
-| JavaScript core | 79 | 0 | Identity, versions, manifests, integrity, HID timeout, update state machine |
-| Chromium 145.0.7632.6 UI | 44 | 0 | Complete page with simulated HID |
-| Firefox 146.0.1 UI | 44 | 0 | Complete page with simulated HID |
-| WebKit 26.0 UI | 44 | 0 | Complete page with simulated HID |
-| Pre-existing Chromium 139.0.7258.5 UI | 44 | 0 | Same UI suite on the other runnable installed browser |
-| Python release discovery and cache | 17 | 0 | Official-tree parsing, package validation, bounded cache publication |
-| **Total** | **272** | **0** | Mock and parser tests; not 272 hardware updates |
+| JavaScript core | 72 | 0 | Identity, versions, manifests, integrity, HID timeout, update state machine |
+| Chromium 145.0.7632.6 UI | 40 | 0 | Complete page with simulated HID |
+| Firefox 146.0.1 UI | 40 | 0 | Complete page with simulated HID |
+| WebKit 26.0 UI | 40 | 0 | Complete page with simulated HID |
+| Pre-existing Chromium 139.0.7258.5 UI | 40 | 0 | Same UI suite on the other runnable installed browser |
+| Streaming relay | 19 | 0 | Allowlist, fresh metadata, CORS, size bounds, cancellation, timeout, concurrency |
+| Python release discovery | 10 | 0 | Official-tree parsing, future releases, package validation |
+| **Total** | **261** | **0** | Mock and parser tests; not 261 hardware updates |
 
 The main Playwright run reports **211 passed**; the additional installed Chromium
-run reports **44 passed**; Python reports **17 passed**. No retries were enabled.
+run reports **40 passed**; Python reports **10 passed**. No retries were enabled.
 GitHub Actions repeats the main Playwright and Python suites before deployment.
 See [workflow runs](https://github.com/ur8us/rigexpert-matchday/actions).
 
@@ -28,7 +29,7 @@ reconnection, separate bootloader permission, interrupted DATA, CHECK failure,
 wrong bootloader family, missing post-update device, version mismatch, swapped
 identity, changed license and concurrent updates. Automatic download coverage
 includes the correct revision URL, successful validation, network/HTTP failures,
-corrupt/truncated/oversized responses, retry, local-file fallback and disconnect
+corrupt/truncated/oversized responses, retry without a file picker and disconnect
 during a pending download. Downgrade coverage includes verified archive selection,
 explicit consent, cancellation, stale/cross-revision rejection and independent
 post-install verification. The compact layout and unsupported-browser guidance
@@ -80,7 +81,7 @@ destructive interruption test was performed.
 
 ## Compact page and archive verification
 
-A subsequent native WebHID check with the connected revision 1 instrument read
+An earlier build was checked with native WebHID on the connected revision 1 instrument and read
 **1.15.2a** and exposed **11** verified official earlier releases. Selecting 1.12
 showed the correct revision-specific archive URL and downgrade acknowledgment.
 The real direct browser request could not read RigExpert's response, and the
@@ -91,26 +92,32 @@ calibration formats.
 
 The metadata checker downloaded and validated all 11 revision 1 archive packages
 in memory. Firmware was neither stored in the repository nor deployed. The direct
-fetch success path is tested with controlled CORS-enabled responses; RigExpert's
-current missing CORS permission remains a live download limitation.
+vendor request was limited by missing CORS headers. The current relay flow
+replaces that manual-file fallback; its hosted integration is described below.
 
-## Cached delivery and connected-device UI
+## On-demand relay and connected-device UI
 
-All four runnable browser engines also passed a local built-artifact check with
-real official firmware served over same-origin HTTP under a project subpath.
-The cache builder validated and saved all 12 revision 1 packages locally. Each
-browser loaded the latest package directly into memory, completed 9,388 simulated
-WRITE/DATA blocks, and showed verified success without a browser download or file
-picker. USB was mocked throughout these checks; no additional physical flash or
-downgrade was performed, and these local files were not publicly deployed.
+All four runnable browser engines passed a complete workflow against the hosted
+relay with real official firmware and simulated USB. The development frontend
+was served at the production origin in the test browser; actual relay requests
+were not mocked. Each browser issued no firmware request during connection or
+review, then issued one POST after Update, accepted the CORS response, validated
+the 451,120-byte official package and completed 9,388 simulated WRITE/DATA blocks.
+No browser download or file picker was used. This is not a physical reflash.
 
-The automated suite covers cached update and explicit downgrade success, corrupt
-and missing cache responses, same-origin hash paths, unchanged consent gates,
-and no USB writes before the deliberate update action. Builder tests reject
-unofficial URLs, invalid fingerprints, changed bytes, corrupt packages, wrong
-families and stale metadata; failures do not enable cached delivery. The manual
-version check hides after identification and returns after disconnection or a
-failed connection/update. Unsupported browsers retain the manual path.
+A separate real HTTP check verified the expected CORS origin and no-store
+response headers and validated the complete official package. Relay unit tests
+cover unknown hashes, wrong origins, non-POST requests, arbitrary URL rejection,
+stale or malformed metadata, unsupported hardware, upstream errors and redirects,
+size mismatches, timeout, client cancellation, incoming-request abort and the
+per-isolate concurrency limit. Repeated requests fetch upstream again instead of
+reusing firmware. No persistent storage is configured or used by the Worker.
+
+UI tests cover the full relay update and explicit downgrade, loading only after
+deliberate installation consent, retry without reconnecting, and unplugging while
+preparing. The manual version check hides after identification and returns after
+disconnection or a failed connection/update. Unsupported browsers retain the
+manual path. No additional physical update or downgrade was performed.
 
 ## Other installed browsers and limits
 

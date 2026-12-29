@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { assess, capability, celebration, compareVersions, downgradeReleases, identify, MATCH, needsCalibration, selectRelease, validateManifest, versionParts } from '../src/domain.js';
 import { bootPacket, crc32, parseBootIdentity, transferFirmware, validateImage } from '../src/firmware.js';
-import { downloadFirmware } from '../src/download.js';
+import { downloadFirmware, RELAY } from '../src/download.js';
 import { HidLink } from '../src/hid.js';
 import { UpdateSession } from '../src/updater.js';
 import { fixture, syntheticSerial } from './fixtures.js';
@@ -154,12 +154,12 @@ test('official automatic download omits credentials and validates complete bytes
   const result = await downloadFirmware(f.manifest.releases[0], '1', { fetcher: async (url, options) => {
     request = { url, options }; return new Response(f.bytes);
   } });
-  expect(request.url).toBe(f.manifest.releases[0].url);
-  expect(request.options).toMatchObject({ mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+  expect(request.url).toBe(`${RELAY}/firmware/${f.manifest.releases[0].sha256}`);
+  expect(request.options).toMatchObject({ method: 'POST', mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
   expect(result.bytes).toEqual(f.bytes);
 });
-for (const cached of [false, true]) for (const fault of ['short', 'long', 'corrupt', 'http', 'network']) {
-  test(`automatic download rejects ${fault} (cached: ${cached})`, async () => {
+for (const fault of ['short', 'long', 'corrupt', 'http', 'network']) {
+  test(`automatic download rejects ${fault}`, async () => {
     const f = await fixture();
     const fetcher = async () => {
       if (fault === 'network') throw new TypeError('Network unavailable');
@@ -168,26 +168,13 @@ for (const cached of [false, true]) for (const fault of ['short', 'long', 'corru
       if (fault === 'long') return new Response(new Uint8Array(f.bytes.length + 1));
       f.bytes[600] ^= 1; return new Response(f.bytes);
     };
-    await expect(downloadFirmware(f.manifest.releases[0], '1', { fetcher, cached })).rejects.toThrow();
+    await expect(downloadFirmware(f.manifest.releases[0], '1', { fetcher })).rejects.toThrow();
   });
 }
-test('cache uses only a same-origin hash path and verifies the returned package', async () => {
-  const f = await fixture(); const release = f.manifest.releases[0]; let request;
-  const result = await downloadFirmware(release, '1', { cached: true, fetcher: async (url, options) => {
-    request = { url, options }; return new Response(f.bytes);
-  } });
-  expect(request.url).toBe(`./firmware/${release.sha256}.bin`);
-  expect(request.options).toMatchObject({ mode: 'same-origin', credentials: 'omit', redirect: 'error' });
-  expect(result.bytes).toEqual(f.bytes);
-});
-test('malformed cache hash never becomes a request path', async () => {
+test('malformed firmware hash never becomes a request path', async () => {
   const f = await fixture(); f.manifest.releases[0].sha256 = '../image'; let requested = false;
-  await expect(downloadFirmware(f.manifest.releases[0], '1', { cached: true, fetcher: async () => { requested = true; } })).rejects.toThrow();
+  await expect(downloadFirmware(f.manifest.releases[0], '1', { fetcher: async () => { requested = true; } })).rejects.toThrow();
   expect(requested).toBe(false);
-});
-test('manifest accepts only a boolean cache flag', async () => {
-  const f = await fixture(); f.manifest.firmwareCache = 'https://example.com';
-  expect(() => validateManifest(f.manifest)).toThrow('delivery');
 });
 test('download rejects unofficial URL before any network request', async () => {
   const f = await fixture(); f.manifest.releases[0].url = 'https://example.com/image.bin';

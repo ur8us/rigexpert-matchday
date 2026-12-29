@@ -27,11 +27,12 @@ never default to revision 1.
    this stage. Previously authorized devices can be checked automatically.
 3. Review the installed and proposed versions and intervening release notes.
    Updates crossing **1.11 require repeating previous user calibrations**.
-4. The page prepares the correct official firmware in memory. When cached delivery
-   is enabled, nothing needs to be saved or selected. Otherwise it tries RigExpert
-   directly. A failed download reveals the official link and local file picker.
-   Both paths check the package, hardware family, size, CRC-32 and SHA-256.
-5. Choose **Update my MATCH**. Reconnection is automatic when already permitted.
+4. Review the release and any calibration or downgrade acknowledgment. Nothing
+   is downloaded merely by connecting or browsing versions.
+5. Choose **Update my MATCH**. The official image is streamed through an on-demand
+   relay into this tab, checked in full, then flashed. No file to save or select.
+   If loading fails, try the update again; the instrument has not been restarted.
+   Reconnection is automatic when already permitted.
    If the browser asks again after the reboot,
    allow the **AA-Boot** device belonging to this instrument. Keep power stable,
    the computer awake and the tab open.
@@ -59,17 +60,17 @@ The page fetches this manifest afresh on each visit. Failed refreshes leave the
 last successful check time unchanged; metadata older than 48 hours cannot enable
 flashing. GitHub schedules can be delayed or disabled after repository inactivity.
 
-By default, only metadata and file fingerprints are published. A server-side
-cache can be populated by GitHub Actions and served alongside the page, once
-firmware-distribution permission is confirmed. It includes validated revision 1
-updates and archives, named by their complete-file SHA-256. Firmware stays out of
-Git; the deployed manifest retains the official source URLs. The browser reads
-the selected cached package directly into memory and validates it again before
-flashing. No separate application server is needed. See [cache setup](docs/maintenance.md#cached-firmware-delivery).
+Only metadata and file fingerprints are published on GitHub Pages. Firmware
+binaries are never committed or included in a site deployment.
 
-Public cached delivery is disabled until authorized. RigExpert's server did not
-supply CORS permission when tested, so the default direct-download path currently
-falls back to the official link and local file selection.
+When a user starts an installation, a short-lived backend relay fetches the exact
+verified official release and streams it to the browser. The relay has no file,
+bucket, database or firmware cache storage. It uses no-store responses, aborts
+unfinished upstream requests and limits each request to 60 seconds. The browser
+checks hardware family, size, header, CRC-32 and SHA-256 before any reboot.
+Explicit downgrades use the same path with their own consent. See
+[relay operation](docs/maintenance.md#on-demand-firmware-relay).
+
 Published file timestamps are labeled as such, rather than invented release dates.
 
 New revisions are recorded for review but never enabled automatically. A file
@@ -93,8 +94,8 @@ Read [protocol boundaries](docs/protocol.md) and [hardware test scope](docs/test
 
 ## Develop
 
-Requires Node.js 22+, npm and Python 3. No runtime framework, CDN or server-side
-application is needed.
+Requires Node.js 22+, npm and Python 3. The frontend is plain JavaScript on
+GitHub Pages; firmware delivery uses a separate streaming Worker.
 
 ```sh
 npm ci
@@ -111,7 +112,7 @@ Open `http://localhost:4173`. `dist/` contains only the static website.
 memory for validation and discard it after hashing.
 
 The modules separate device definitions and version rules (`domain.js`), package
-validation (`firmware.js`), bounded official downloads (`download.js`), WebHID (`hid.js`), the update state machine
+validation (`firmware.js`), bounded relay downloads (`download.js`), WebHID (`hid.js`), the update state machine
 (`updater.js`), and the interface (`app.js`). Adding a model requires its own
 verified identity, package family, transport/protocol, recovery evidence and tests.
 Do not extend a VID/PID filter alone: these USB IDs are shared across products.

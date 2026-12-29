@@ -6,8 +6,8 @@ The Pages workflow runs on a main-branch push, manual dispatch and every six hou
 After the tests pass it parses the official root, MATCH revisions and their
 `latest/` and `old/` directories. It selects versions numerically within each known branch,
 validates the full package, reads `info.txt` when present, and publishes only
-metadata by default. Downloaded bytes remain in process memory unless the
-separate authorized cache step is enabled.
+metadata. Downloaded bytes remain in process memory and are discarded after
+validation; no firmware is included in the repository or deployment.
 
 The manifest records source URL, file date, hash, byte count, package family,
 version/build, notes/history and successful-check time. Unknown hardware branches
@@ -40,8 +40,7 @@ bot commits do not depend on recursively triggering another workflow.
 
 The static build recreates `dist/` and copies only `index.html`, `styles.css`,
 `favicon.svg`, production modules, `data/releases.json`, and `.nojekyll`. Source
-docs, tests and local browser profiles never enter the site artifact. Firmware
-only enters it through the separately enabled cache step below.
+docs, tests, local browser profiles and firmware never enter the site artifact.
 There is no service worker, analytics SDK, third-party script or runtime CDN.
 
 Actions are pinned by commit. Pull requests run only verification with read-only
@@ -70,55 +69,55 @@ recovery limits. Add an adapter and independent tests. Use only material license
 for incorporation; researching another project's protocol does not authorize
 copying its code into this MIT project.
 
-## Direct firmware downloads
+## On-demand firmware relay
 
-The browser requests the selected official URL with CORS, without cookies or a
-referrer, and refuses redirects. The response is streamed into a bounded buffer
-and checked against the manifest before any reboot. Downloads time out after
-60 seconds and are discarded on disconnect or a changed selection. Failures
-reveal the official-download/local-file fallback; they never start a flash.
+The frontend stays on GitHub Pages. Its firmware POST requests go to
+`https://matchday-firmware-relay.ur8us.chatgpt.site/firmware/<sha256>`.
+The relay is a separate Cloudflare Worker hosted through Sites. Its source is
+`relay/worker.js`; `npm run build:relay` bundles it with the shared manifest
+validator into `dist/relay/worker.js`. The Pages publishing job never includes
+that bundle or firmware. Frontend and relay deployments are separate; changes to
+the Worker must also be deployed to its backend host.
 
-RigExpert's server did not include `Access-Control-Allow-Origin` in the tested
-firmware responses. Automatic fetching requires the vendor to permit the origin
-`https://ur8us.github.io` on the firmware responses, including archived releases.
-The origin has no project path. Alternatively, serving this app on the firmware
-origin would avoid the cross-origin restriction. A mirror requires confirmed firmware-distribution permission. The optional
-cache below uses the existing Pages deployment rather than a separate host. `no-cors` cannot provide readable firmware bytes. See
-[MDN's fetch/CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests).
+For each POST, the relay retrieves the current trusted Pages manifest, checks its
+48-hour freshness limit, and resolves the requested hash to one exact official
+URL for a hardware family enabled for flashing. Clients cannot supply a URL or
+device identity. It refuses redirects, unknown hashes and unsupported revisions.
+GET requests cannot retrieve firmware; CORS allows the updater origin only.
+Origin checking is a browser boundary, not authentication: other HTTP clients
+can imitate it. This endpoint is deliberately public for the public updater.
 
-For administrator-ready Cloudflare, Apache and Nginx instructions, see
-[CORS setup](cors-setup.md).
+The upstream response is streamed through request-local memory with a strict
+expected-size limit and a 60-second timeout covering metadata and firmware.
+Cancellation aborts the upstream request and releases the reader. There is no
+firmware prefetch in the relay, filesystem write, object store, database, Cache
+API use or retained global firmware buffer. Response headers include
+`Cache-Control: no-store`, `CDN-Cache-Control: no-store` and
+`Cloudflare-CDN-Cache-Control: no-store`; upstream fetches also use `no-store`.
+No saved relay file exists to delete after an installation. Transient network
+buffers are released as requests complete, abort or time out; this is not a
+claim of forensic memory erasure by the hosting provider.
 
-## Cached firmware delivery
+The relay permits eight concurrent transfers per Worker isolate and returns 503
+when busy. This is a resource bound, not a global rate limit. Platform limits and
+hosting availability still apply. The updater can retry a failed request without
+reconnecting or opening a local file. It validates the complete package before
+rebooting and does not retry uncertain firmware write blocks.
 
-The server-side job can prepare a cache as part of the existing six-hourly Pages
-build. This is a scheduled cache, not an on-demand proxy: visitors cannot supply
-URLs, and no server handles USB traffic. A new upstream release becomes available
-after the next successful discovery, validation and deployment.
+The browser requests firmware only after the deliberate Update/Install action
+and required acknowledgments. Browsing releases, connecting, and cancelling a
+review issue no firmware request. A physical disconnect aborts preparation. No
+manual-download link or file picker is part of the flashing flow.
 
-After obtaining permission to distribute the vendor firmware, set the repository
-Actions variable `FIRMWARE_CACHE_AUTHORIZED` to `true` and dispatch the Pages
-workflow. This variable is unset by default. Configuration is described in
-[GitHub's variables documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables).
+The scheduled release checker remains responsible for official discovery and
+fingerprints: it validates upstream packages in memory and publishes metadata
+only. The relay does not change those provenance checks. An interrupted or
+unsuccessful release refresh never advances the successful-check timestamp.
 
-After the static build, `python3 scripts/cache_firmware.py dist` fetches the exact
-revision 1 latest and archive URLs from the fresh manifest. It verifies the model,
-revision, version/build, length, CRC and full-file SHA-256 again. Source redirects
-are restricted to RigExpert's firmware directory. A missing, changed or invalid
-package fails the job before upload; the previous deployment remains intact.
+The earlier optional Pages mirror has been removed. There is no cache activation
+variable or firmware publication step. RigExpert's CORS configuration is no longer
+required by this relay-based flow; the [CORS setup guide](cors-setup.md) remains
+useful if direct vendor delivery is desired in the future.
 
-Verified packages are written as `dist/firmware/<sha256>.bin`. Only after all
-packages pass does the script mark the **deployed** manifest with
-`firmwareCache: true`. The manifest committed to Git remains metadata only.
-The browser then requests a same-origin path derived from that hash, with no
-credentials or redirects. Bytes go directly to the existing validator and update
-session in memory. No download dialog, file picker or local save is needed on the
-successful path. Explicit downgrade selection uses the same cache and retains
-its separate consent. An invalid cache response cannot enable flashing.
-
-The normal build always clears `dist/`, so old files cannot silently accumulate.
-To stop serving firmware, remove the variable (or set it to `false`) and dispatch
-a successful deployment. This replaces the artifact with the metadata-only site;
-previously downloaded copies or external CDN caches cannot be recalled. Do not
-commit firmware binaries or include them in test fixtures. Public distribution
-permission is a prerequisite, independent of this project's MIT code license.
+References: [Worker streaming](https://developers.cloudflare.com/workers/runtime-apis/streams/),
+[fetch cache controls](https://developers.cloudflare.com/workers/examples/cache-using-fetch/).

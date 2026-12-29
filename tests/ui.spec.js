@@ -1,22 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { fixture, installMock } from './fixtures.js';
+import { RELAY } from '../src/download.js';
 
 async function boot(page, options = {}) {
   const f = await fixture();
   const old = await fixture('1.12');
   const archive = old.manifest.releases[0]; archive.source = archive.source.replace('/latest/', '/old/'); archive.url = archive.url.replace('/latest/', '/old/');
   f.manifest.archives = [archive]; f.oldBytes = old.bytes;
-  if (options.cached) {
-    f.manifest.firmwareCache = true;
-    await page.route('**/firmware/*.bin', route => {
-      if (options.cacheFail) return route.fulfill({ status: 404 });
-      const bytes = route.request().url().endsWith(`${archive.sha256}.bin`) ? f.oldBytes : f.bytes;
-      return route.fulfill({ contentType: 'application/octet-stream', body: options.corruptCache ? Buffer.from('invalid firmware') : Buffer.from(bytes) });
-    });
-  }
-  await page.route('https://rigexpert.com/files/firmware/**/*.bin', route => {
+  await page.route(`${RELAY}/firmware/*`, route => {
     if (options.downloadFail) return route.abort();
-    const bytes = route.request().url().includes('/old/') ? f.oldBytes : f.bytes;
+    const bytes = route.request().url().endsWith(archive.sha256) ? f.oldBytes : f.bytes;
     return route.fulfill({ status: options.downloadStatus || 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*' }, body: options.corruptDownload ? Buffer.from('invalid firmware') : Buffer.from(bytes) });
   });
   if (options.stale) f.manifest.checkedAt = '2000-01-01T00:00:00Z';
@@ -93,14 +86,9 @@ test('reconnect detects an already authorized device', async ({ page }) => {
   await page.evaluate(() => { const event = new Event('connect'); event.device = window.mockApp; window.mockHid.grants = [window.mockApp]; window.mockHid.dispatchEvent(event); });
   await expect(page.locator('#review')).toBeVisible();
 });
-test('invalid image cannot enable update', async ({ page }) => {
-  await boot(page, { downloadFail: true }); await connect(page); await expect(page.locator('#review')).toBeVisible();
-  await page.locator('#firmware-file').setInputFiles({ name: 'invalid.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('not firmware') });
-  await expect(page.locator('#file-status')).toContainText('rejected'); await expect(page.locator('#update')).toBeDisabled();
-});
 test('calibration acknowledgment is required when crossing 1.11', async ({ page }) => {
   await boot(page, { version: '1.9' }); await connect(page); await expect(page.locator('#review')).toBeVisible();
-  await expect(page.locator('#file-status')).toContainText('Verified'); await expect(page.locator('#update')).toBeDisabled();
+  await expect(page.locator('#file-status')).toContainText('automatically'); await expect(page.locator('#update')).toBeDisabled();
   await page.locator('#calibration').check(); await expect(page.locator('#update')).toBeEnabled();
 });
 for (const scenario of [{}, { interrupt: true }, { checkError: true }, { finalVersion: '1.11.0a' }, { wrongBoot: true }, { bootPermission: true }]) {
@@ -147,88 +135,64 @@ test('one compact updater card with secondary information collapsed', async ({ p
   await expect(page.locator('#releases')).not.toHaveAttribute('open', '');
   await expect(page.locator('#help')).not.toHaveAttribute('open', '');
 });
-test('automatic firmware download is verified without opening a file or writing USB', async ({ page }) => {
-  const requests = []; page.on('request', r => { if (r.url().endsWith('.bin')) requests.push(r.url()); });
+test('firmware is requested only after Update and flashes without a saved file', async ({ page }) => {
+  const requests = [], downloads = [];
+  page.on('request', r => { if (r.url().startsWith(RELAY)) requests.push({ url: r.url(), method: r.method() }); });
+  page.on('download', d => downloads.push(d.suggestedFilename()));
   const f = await boot(page); await connect(page);
   await expect(page.locator('#update')).toBeEnabled();
-  await expect(page.locator('#file-status')).toContainText('Verified official');
-  await expect(page.locator('#download-fallback')).toBeHidden();
-  expect(requests).toEqual([f.manifest.releases[0].url]);
+  expect(requests).toEqual([]);
   expect(await page.evaluate(() => window.mockCalls.every(p => p.id === 7))).toBe(true);
-});
-test('download failure offers a working local-file fallback', async ({ page }) => {
-  const f = await boot(page, { downloadFail: true }); await connect(page);
-  await expect(page.locator('#download-fallback')).toBeVisible();
-  await expect(page.locator('#update')).toBeDisabled();
-  await expect(page.locator('#firmware-download')).toHaveAttribute('href', f.manifest.releases[0].url);
-  await page.locator('#firmware-file').setInputFiles({ name: 'official.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(f.bytes) });
-  await expect(page.locator('#update')).toBeEnabled();
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
   await page.locator('#update').click(); await expect(page.locator('#success')).toBeVisible();
+  expect(requests).toEqual([{ url: `${RELAY}/firmware/${f.manifest.releases[0].sha256}`, method: 'POST' }]);
+  expect(downloads).toEqual([]);
+  await expect(page.locator('#releases')).toBeHidden();
 });
-for (const options of [{ corruptDownload: true }, { downloadStatus: 404 }]) {
-  test(`invalid download never enables update ${JSON.stringify(options)}`, async ({ page }) => {
-    await boot(page, options); await connect(page);
-    await expect(page.locator('#download-fallback')).toBeVisible();
-    await expect(page.locator('#update')).toBeDisabled();
+for (const options of [{ downloadFail: true }, { corruptDownload: true }, { downloadStatus: 502 }]) {
+  test(`failed firmware delivery never restarts the analyzer ${JSON.stringify(options)}`, async ({ page }) => {
+    await boot(page, options); await connect(page); await page.locator('#update').click();
+    await expect(page.locator('#error')).toBeVisible();
+    await expect(page.locator('#update')).toBeEnabled();
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
     expect(await page.evaluate(() => window.mockCalls.every(p => p.id === 7))).toBe(true);
   });
 }
-test('download retry can recover without reconnecting the instrument', async ({ page }) => {
-  const f = await boot(page, { downloadFail: true }); await connect(page);
-  await expect(page.locator('#download-fallback')).toBeVisible();
-  await page.route(f.manifest.releases[0].url, route => route.fulfill({ contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.from(f.bytes) }));
-  await page.locator('#retry-download').click(); await expect(page.locator('#update')).toBeEnabled();
+test('relay retry can recover without reconnecting or selecting a file', async ({ page }) => {
+  const f = await boot(page, { downloadFail: true }); await connect(page); await page.locator('#update').click();
+  await expect(page.locator('#error')).toBeVisible();
+  await page.route(`${RELAY}/firmware/*`, route => route.fulfill({ contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.from(f.bytes) }));
+  await page.locator('#update').click(); await expect(page.locator('#success')).toBeVisible();
 });
-test('disconnect discards a late automatic download', async ({ page }) => {
+test('unplugging during a pending relay request prevents reboot or flashing', async ({ page }) => {
   const f = await boot(page);
   let releaseDownload, requestStarted;
   const started = new Promise(resolve => { requestStarted = resolve; });
-  await page.route(f.manifest.releases[0].url, async route => {
+  await page.route(`${RELAY}/firmware/*`, async route => {
     await new Promise(resolve => { releaseDownload = resolve; requestStarted(); });
     await route.fulfill({ contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.from(f.bytes) }).catch(() => {});
   });
-  await connect(page); await started;
-  await page.locator('#disconnect').click(); releaseDownload();
-  await expect(page.locator('#status-title')).toContainText('See you');
-  await expect(page.locator('#review')).toBeHidden(); await expect(page.locator('#update')).toBeDisabled();
+  await connect(page); await page.locator('#update').click(); await started;
+  await page.evaluate(() => { const event = new Event('disconnect'); event.device = window.mockApp; window.mockHid.grants = []; window.mockHid.dispatchEvent(event); });
+  releaseDownload();
+  await expect(page.locator('#status-title')).toContainText('stepped out');
+  await expect(page.locator('#review')).toBeHidden(); await expect(page.locator('#releases')).toBeVisible();
+  expect(await page.evaluate(() => window.mockCalls.every(p => p.id === 7))).toBe(true);
 });
-test('current analyzer can explicitly downgrade from cache without saving a file', async ({ page }) => {
-  await boot(page, { cached: true, downloadFail: true, version: '1.15.2a', finalVersion: '1.12.2a' }); await connect(page);
+test('current analyzer can explicitly downgrade through the relay without saving a file', async ({ page }) => {
+  const requests = []; page.on('request', r => { if (r.url().startsWith(RELAY)) requests.push(r.url()); });
+  const f = await boot(page, { version: '1.15.2a', finalVersion: '1.12.2a' }); await connect(page);
   await expect(page.locator('#status-title')).toContainText('already up to date');
   await page.locator('#downgrade-options > summary').click();
   await page.locator('#older-version').selectOption('1.12');
   await page.locator('#review-downgrade').click();
-  await expect(page.locator('#file-status')).toContainText('Verified official MATCH 1.12');
-  await expect(page.locator('#download-fallback')).toBeHidden();
   await expect(page.locator('#update')).toBeDisabled();
+  expect(requests).toEqual([]);
   await page.locator('#downgrade-consent').check();
   await page.locator('#update').click(); await expect(page.locator('#success')).toBeVisible();
+  expect(requests).toEqual([`${RELAY}/firmware/${f.manifest.archives[0].sha256}`]);
   await expect(page.locator('#support-pill')).toContainText('1.12.2a');
 });
-
-test('cached firmware feeds the complete update without a browser download or file picker', async ({ page }) => {
-  const requests = [], downloads = [];
-  page.on('request', request => { if (request.url().endsWith('.bin')) requests.push(request.url()); });
-  page.on('download', download => downloads.push(download.suggestedFilename()));
-  const f = await boot(page, { cached: true, downloadFail: true }); await connect(page);
-  await expect(page.locator('#update')).toBeEnabled();
-  await expect(page.locator('#download-fallback')).toBeHidden();
-  await expect(page.locator('#releases')).toBeHidden();
-  expect(requests).toEqual([`http://127.0.0.1:4173/firmware/${f.manifest.releases[0].sha256}.bin`]);
-  expect(await page.evaluate(() => window.mockCalls.every(p => p.id === 7))).toBe(true);
-  await page.locator('#update').click();
-  await expect(page.locator('#success')).toBeVisible();
-  await expect(page.locator('#releases')).toBeHidden();
-  expect(downloads).toEqual([]);
-});
-for (const options of [{ cacheFail: true }, { corruptCache: true }]) {
-  test(`invalid cache cannot start a flash ${JSON.stringify(options)}`, async ({ page }) => {
-    await boot(page, { cached: true, ...options }); await connect(page);
-    await expect(page.locator('#download-fallback')).toBeVisible();
-    await expect(page.locator('#update')).toBeDisabled();
-    expect(await page.evaluate(() => window.mockCalls.every(p => p.id === 7))).toBe(true);
-  });
-}
 test('downgrade can be cancelled without resetting or writing the analyzer', async ({ page }) => {
   await boot(page, { version: '1.15.2a' }); await connect(page);
   await page.locator('#downgrade-options > summary').click();

@@ -42,8 +42,6 @@ export function validateManifest(data) {
   if (data?.schema !== 1 || !Array.isArray(data.releases) || !Number.isFinite(Date.parse(data.checkedAt)))
     fail('metadata', 'Release information is unavailable. Try refreshing, or check the official release notes.');
   const seen = new Set();
-  if (data.firmwareCache !== undefined && typeof data.firmwareCache !== 'boolean')
-    fail('metadata', 'Invalid firmware delivery information.');
   if (data.archives !== undefined && !Array.isArray(data.archives)) fail('metadata', 'Invalid release archive.');
   const archived = new Set();
   for (const r of [...data.releases, ...(data.archives || [])]) {

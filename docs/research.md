@@ -50,19 +50,18 @@ cache lifetime. No public redistribution license was established for firmware.
 We chose a same-origin JSON manifest, refreshed from official HTTPS directory
 listings every six hours, with `cache: no-store` in the page and no service worker.
 The checker verifies package identity, length and CRC, then publishes its SHA-256
-and provenance links. It never writes firmware to the repository. An official
-download plus local file selection remains the working fallback. The page now
-tries a credential-free, bounded direct fetch first, then reveals that fallback
-if CORS or networking prevents access. [Fetch CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests)
-explains why `no-cors` yields an opaque response rather than readable bytes.
-A public mirror remains disabled while redistribution permission is unconfirmed.
-An optional scheduled cache now reuses the existing Actions backend and Pages
-artifact. Compared with a live proxy, it adds no server credentials or arbitrary
-URL endpoint; compared with direct vendor requests, it avoids cross-origin reads.
-The tradeoff is publication latency until the next successful six-hourly job and
-responsibility for permitted firmware distribution. Content-addressed paths keep
-old and new packages distinct; browser validation still checks the entire file.
-See [cache operation](maintenance.md#cached-firmware-delivery).
+and provenance links. It never writes firmware to the repository. Direct browser
+fetch failed because the vendor responses lacked CORS permission; `no-cors`
+would provide opaque, unreadable responses. [Fetch CORS documentation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests)
+
+Firmware delivery now uses an on-demand streaming relay. Compared with a
+scheduled public mirror, it retains no firmware files and performs no relay
+prefetch. The public page sends only a verified package hash when installation
+starts; the backend resolves the official URL from fresh trusted metadata. The
+tradeoff is dependency on upstream availability during each installation and a
+separate Worker deployment. Both successful updates and explicit downgrades use
+this path. Temporary technical buffering is not a claim that every relay design
+qualifies for a particular legal exemption. See [relay operation](maintenance.md#on-demand-firmware-relay).
 
 Version comparisons use numeric components, not decimals or strings: 1.11 follows
 1.9. The MATCH `a` suffix is an application marker observed on real replies. The
