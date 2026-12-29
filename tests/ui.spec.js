@@ -36,12 +36,15 @@ for (const [options, expected] of [
   test(`connection explains ${JSON.stringify(options)}`, async ({ page }) => {
     await boot(page, options); await connect(page); await expect(page.locator('#error')).toContainText(expected);
     await expect(page.locator('#releases')).toBeVisible();
+    await expect(page.locator('#connect')).toBeVisible();
     expect(await page.evaluate(() => window.mockCalls.every(p => p.id === 7))).toBe(true);
   });
 }
 test('current device offers no automatic flash', async ({ page }) => {
   await boot(page, { version: '1.15.0a' }); await connect(page);
   await expect(page.locator('#status-title')).toContainText('already up to date'); await expect(page.locator('#review')).toBeHidden();
+  await expect(page.locator('#connect')).toBeHidden();
+  await expect(page.locator('#disconnect')).toBeVisible();
   await expect(page.locator('#releases')).toBeHidden();
 });
 test('newer device is never downgraded', async ({ page }) => {
@@ -62,8 +65,10 @@ test('stale metadata blocks firmware updates', async ({ page }) => {
 });
 test('previous permission checks device automatically', async ({ page }) => {
   await boot(page, { granted: true }); await expect(page.locator('#review')).toBeVisible();
+  await expect(page.locator('#connect')).toBeHidden();
   await expect(page.locator('#releases')).toBeHidden();
   await page.locator('#disconnect').click();
+  await expect(page.locator('#connect')).toBeVisible();
   await expect(page.locator('#releases')).toBeVisible();
 });
 test('multiple connected instruments block discovery', async ({ page }) => {
@@ -79,12 +84,15 @@ test('revision 3 update remains gated', async ({ page }) => {
 });
 test('reconnect detects an already authorized device', async ({ page }) => {
   await boot(page); await connect(page); await expect(page.locator('#review')).toBeVisible();
+  await expect(page.locator('#connect')).toBeHidden();
   await expect(page.locator('#releases')).toBeHidden();
   await page.evaluate(() => { const event = new Event('disconnect'); event.device = window.mockApp; window.mockHid.grants = []; window.mockHid.dispatchEvent(event); });
   await expect(page.locator('#status-title')).toContainText('stepped out');
+  await expect(page.locator('#connect')).toBeVisible();
   await expect(page.locator('#releases')).toBeVisible();
   await page.evaluate(() => { const event = new Event('connect'); event.device = window.mockApp; window.mockHid.grants = [window.mockApp]; window.mockHid.dispatchEvent(event); });
   await expect(page.locator('#review')).toBeVisible();
+  await expect(page.locator('#connect')).toBeHidden();
 });
 test('calibration acknowledgment is required when crossing 1.11', async ({ page }) => {
   await boot(page, { version: '1.9' }); await connect(page); await expect(page.locator('#review')).toBeVisible();
@@ -99,6 +107,7 @@ for (const scenario of [{}, { interrupt: true }, { checkError: true }, { finalVe
     if (scenario.interrupt || scenario.checkError || scenario.finalVersion || scenario.wrongBoot) {
       await expect(page.locator('#error')).toBeVisible(); await expect(page.locator('#success')).toBeHidden();
       await expect(page.locator('#releases')).toBeVisible();
+      await expect(page.locator('#connect')).toBeVisible();
     } else await expect(page.locator('#success')).toBeVisible();
   });
 }

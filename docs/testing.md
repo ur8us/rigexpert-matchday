@@ -119,6 +119,10 @@ preparing. The manual version check hides after identification and returns after
 disconnection or a failed connection/update. Unsupported browsers retain the
 manual path. No additional physical update or downgrade was performed.
 
+Connection controls also follow the identified connection: Connect is hidden
+while connected and restored after manual disconnect, unplugging or a failed
+connection/update. Automatic reconnection hides it again.
+
 ## Other installed browsers and limits
 
 The system Firefox Snap launcher was attempted but could not start because its

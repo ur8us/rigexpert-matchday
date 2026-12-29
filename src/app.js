@@ -55,6 +55,7 @@ function notify(event) {
   if (identity) {
     text('support-pill', `MATCH · revision ${identity.revision} · ${identity.version}`);
     show('disconnect');
+    show('connect', false);
     show('releases', false);
   }
   if (stage === 'current') {
@@ -75,6 +76,7 @@ function notify(event) {
     image?.fill(0); image = null;
   }
   if (stage === 'error') {
+    show('connect'); show('disconnect', false);
     show('releases');
     show('progress-panel', false); displayError(event.error);
     text('status-title', event.writesStarted ? 'The update is not verified.' : 'The update did not complete.');
@@ -261,7 +263,7 @@ async function connectDevice(devicePromise) {
     await session?.link?.close();
     session = new UpdateSession({ transport, manifest, notify, requestBootPermission: bootPermission });
     await session.connect(device);
-  } catch (error) { displayError(error); await session?.link?.close(); session = null; unlock(); show('releases'); }
+  } catch (error) { displayError(error); await session?.link?.close(); session = null; unlock(); show('releases'); show('connect'); show('disconnect', false); }
   finally { connecting = false; $('connect').disabled = !!unavailable; }
 }
 $('connect').addEventListener('click', () => { if (!connecting && !preparing && !session?.busy) connectDevice(transport.choose()); });
@@ -270,6 +272,7 @@ $('disconnect').addEventListener('click', async () => {
   if (session?.busy || preparing || connecting) return;
   await session?.link?.close(); session = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
   show('review', false); show('disconnect', false); show('success', false);
+  show('connect');
   show('releases');
   text('status-title', 'See you on the air.'); text('status-detail', 'The device connection is closed. You can safely unplug your MATCH.');
   text('support-pill', 'MATCH only · USB');
@@ -340,6 +343,7 @@ if (transport) {
     if (session?.link?.device === event.device && !session.busy) {
       session.link.close(); session.link = null; resetFirmware(); targetVersion = null; show('downgrade-options', false); unlock();
       show('review', false); show('disconnect', false);
+      show('connect');
       show('releases');
       text('status-title', 'Your MATCH stepped out.'); text('status-detail', 'Reconnect and switch it on. We’ll check it again automatically if permission is still available.');
     }
@@ -348,7 +352,7 @@ if (transport) {
 await loadReleases();
 if (session) {
   session.manifest = manifest;
-  if (session.identity && manifest && !session.busy) {
+  if (session.identity && session.link && manifest && !session.busy) {
     const result = assess(session.identity, manifest);
     notify({ stage: result.state, identity: session.identity, release: result.release });
   }
