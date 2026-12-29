@@ -1,0 +1,18 @@
+{
+  "name": "rigexpert-matchday",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A fresh firmware day for RigExpert MATCH. Independent browser updater.",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "playwright test",
+    "build": "sh scripts/build.sh",
+    "releases:check": "python3 scripts/releases.py --check",
+    "releases:refresh": "python3 scripts/releases.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2"
+  }
+}
