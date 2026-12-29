@@ -105,7 +105,7 @@ function renderDowngrades(identity) {
     const option = document.createElement('option'); option.value = release.version; option.textContent = formatVersion(release.version, release.build);
     $('older-version').append(option);
   }
-  $('downgrade-options').open = true; show('downgrade-options', releases.length > 0);
+  $('downgrade-options').open = false; show('downgrade-options', releases.length > 0);
 }
 function reviewRelease(identity, release, downgrade) {
   resetFirmware(); if (!downgrade) targetVersion = null;

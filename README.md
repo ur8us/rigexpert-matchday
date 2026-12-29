@@ -40,8 +40,8 @@ never default to revision 1.
    instrument independently confirms its identity, new version and license.
 
 **Install an earlier version** lists verified releases older than the installed
-firmware, including when a newer update is available. The selector is expanded
-so its choices are visible. After a successful installation, upgrade and downgrade
+firmware, including when a newer update is available. This section stays below
+the latest update and is collapsed until clicked. After a successful installation, upgrade and downgrade
 choices are refreshed immediately without reconnecting. Select a version, review
 changes that may be lost, and accept the separate downgrade confirmation. Nothing downgrades
 automatically. Rollback has automated coverage but has not been physically

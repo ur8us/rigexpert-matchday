@@ -196,6 +196,8 @@ test('current analyzer can explicitly downgrade through the relay without saving
   const requests = []; page.on('request', r => { if (r.url().startsWith(RELAY)) requests.push(r.url()); });
   const f = await boot(page, { version: '1.15.2a', finalVersion: '1.12.2a' }); await connect(page);
   await expect(page.locator('#status-title')).toContainText('already up to date');
+  await expect(page.locator('#older-version')).toBeHidden();
+  await page.locator('#downgrade-options > summary').click();
   await page.locator('#older-version').selectOption('1.12');
   await page.locator('#review-downgrade').click();
   await expect(page.locator('#update')).toBeDisabled();
@@ -207,6 +209,8 @@ test('current analyzer can explicitly downgrade through the relay without saving
 });
 test('downgrade can be cancelled without resetting or writing the analyzer', async ({ page }) => {
   await boot(page, { version: '1.15.2a' }); await connect(page);
+  await expect(page.locator('#older-version')).toBeHidden();
+  await page.locator('#downgrade-options > summary').click();
   await page.locator('#older-version').selectOption('1.12'); await page.locator('#review-downgrade').click();
   await page.locator('#cancel-downgrade').click();
   await expect(page.locator('#status-title')).toContainText('already up to date');
@@ -251,18 +255,26 @@ test('after a downgrade, upgrade and further downgrade remain available without 
   f.manifest.archives.push(archive);
   await page.route('**/data/releases.json', route => route.fulfill({ json: f.manifest }));
   await page.reload(); await connect(page);
+  await expect(page.locator('#older-version')).toBeHidden();
+  await page.locator('#downgrade-options > summary').click();
   await page.locator('#older-version').selectOption('1.12'); await page.locator('#review-downgrade').click();
   await page.locator('#downgrade-consent').check(); await page.locator('#update').click();
   await expect(page.locator('#success')).toBeVisible();
   await expect(page.locator('#current-version')).toHaveText('1.12 (build 2)');
   await expect(page.locator('#next-version')).toHaveText('1.15 (build 2)');
   await expect(page.locator('#connect')).toBeHidden();
+  await expect(page.locator('#downgrade-options')).toBeVisible();
+  await expect(page.locator('#older-version')).toBeHidden();
+  await page.locator('#downgrade-options > summary').click();
   await expect(page.locator('#older-version')).toBeVisible();
   await expect(page.locator('#older-version option[value="1.9"]')).toHaveCount(1);
   await expect(page.locator('#update')).toHaveText('Update my MATCH ↗');
   await expect(page.locator('#update')).toBeEnabled(); await page.locator('#update').click();
   await expect(page.locator('#success')).toBeVisible();
   await expect(page.locator('#review')).toBeHidden();
+  await expect(page.locator('#downgrade-options')).toBeVisible();
+  await expect(page.locator('#older-version')).toBeHidden();
+  await page.locator('#downgrade-options > summary').click();
   await expect(page.locator('#older-version')).toBeVisible();
   await expect(page.locator('#connect')).toBeHidden();
 });
